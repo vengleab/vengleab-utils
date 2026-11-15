@@ -1,77 +1,44 @@
 import React, { useState, useEffect } from "react";
 import { motion } from "framer-motion";
 import Layout from "../components/Layout";
+import { PageHeader, Card, Textarea, Button, Stack, Toolbar, Label, SectionHeader, Alert, EmptyState, Text } from "../components/ui";
 import PageContext from "../contexts/page";
 import { PAGE } from "../constants/PageURL";
 import JsonViewer from "../components/JsonViewer";
 import JSONBeautifierStorage from "../utils/storage/JSON";
 
 export default function JSONBeautifier() {
-  const [JSONText, setJSONText] = useState("");
-
-  useEffect(() => {
-    setJSONText(JSONBeautifierStorage.get("JSONText"));
-  }, []);
-
-  function handleTextChange(e: React.ChangeEvent<HTMLTextAreaElement>) {
-    const { value } = e.target;
-    setJSONText(value);
-    JSONBeautifierStorage.set("JSONText", value);
+  const [text, setText] = useState("");
+  const [notice, setNotice] = useState("");
+  useEffect(() => { setText(JSONBeautifierStorage.get("JSONText") || ""); }, []);
+  function update(value: string) { setText(value); JSONBeautifierStorage.set("JSONText", value); setNotice(""); }
+  let json: unknown;
+  let error = "";
+  if (text.trim()) {
+    try { json = JSON.parse(text); } catch (e) { error = e instanceof Error ? e.message : "Invalid JSON"; }
   }
-
-  let json;
-  try {
-    json = JSON.parse(JSONText);
-  } catch (error) {
-    json = {};
+  async function copy() {
+    try { await navigator.clipboard.writeText(JSON.stringify(json, null, 2)); setNotice("Formatted JSON copied"); }
+    catch { setNotice("Could not copy. Please try again."); }
   }
-
-  return (
-    <PageContext.Provider value={{ activeItem: PAGE.JSON_BEAUTIFIER }}>
-      <Layout title="JSON Beautifier">
-        <motion.div
-          initial={{ opacity: 0, y: -10 }}
-          animate={{ opacity: 1, y: 0 }}
-        >
-          <div className="mb-6 lg:mb-8">
-            <h1 className="text-2xl sm:text-3xl font-bold text-slate-900 tracking-tight">
-              JSON Beautifier
-            </h1>
-            <p className="mt-2 text-sm sm:text-base text-slate-500">
-              Format, validate and beautify your JSON data.
-            </p>
-          </div>
-
-          <div className="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 sm:p-6 lg:p-7 relative overflow-hidden space-y-6">
-            <div className="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-amber-500 to-orange-500" />
-
-            <div className="flex flex-col">
-              <label className="text-sm font-semibold text-slate-800 mb-3 block">
-                Input JSON string
-              </label>
-              <div className="bg-slate-50 rounded-xl shadow-sm border border-slate-200 overflow-hidden focus-within:ring-2 focus-within:ring-amber-500/20">
-                <textarea
-                  value={JSONText}
-                  onChange={handleTextChange}
-                  name="text"
-                  placeholder="Please enter json"
-                  className="w-full min-h-[200px] p-4 font-mono text-sm outline-none resize-y text-slate-900 bg-transparent placeholder:text-slate-400"
-                  spellCheck={false}
-                />
-              </div>
-            </div>
-
-            <div className="flex flex-col">
-              <label className="text-sm font-semibold text-slate-800 mb-3 block">
-                Formatted Result
-              </label>
-              <div className="bg-[#1e1e1e] rounded-xl shadow-inner border border-[#2d2d2d] overflow-hidden min-h-[300px] p-5 custom-scrollbar overflow-auto">
-                <JsonViewer json={json} />
-              </div>
-            </div>
-          </div>
-        </motion.div>
-      </Layout>
-    </PageContext.Provider>
-  );
+  return <PageContext.Provider value={{ activeItem: PAGE.JSON_BEAUTIFIER }}><Layout title="JSON Beautifier">
+    <motion.div initial={{ opacity: 0, y: -10 }} animate={{ opacity: 1, y: 0 }}>
+      <PageHeader title="JSON Beautifier" description="Format, validate and inspect your JSON data." />
+      <Card>
+        <Stack gap="lg">
+          <Stack gap="sm">
+            <Toolbar align="between"><Label htmlFor="json-input">JSON input</Label><Button variant="ghost" disabled={!text} onClick={() => update("")}>Clear</Button></Toolbar>
+            <Textarea id="json-input" value={text} onChange={e => update(e.target.value)} placeholder={'Paste JSON here, for example {"name": "Ada"}'} font="mono" spellCheck={false} aria-invalid={!!error} aria-describedby={error ? "json-error" : undefined} />
+            {error && <Alert id="json-error" tone="danger">Invalid JSON: {error}</Alert>}
+          </Stack>
+          <Stack gap="sm">
+            <SectionHeader title="Formatted result" actions={<Button variant="secondary" disabled={!text.trim() || !!error} onClick={copy}>Copy</Button>} />
+            <Card tone="muted">
+              {!text.trim() ? <EmptyState title="Your formatted JSON will appear here" description="Paste JSON above to validate and inspect it." /> : error ? <EmptyState title="Fix the JSON input" description="Correct the error above to see the formatted result." /> : json !== null && typeof json === "object" ? <JsonViewer json={json} /> : <Text as="p" variant="code">{JSON.stringify(json, null, 2)}</Text>}
+            </Card>
+            <Text role="status" variant="small" tone="muted">{notice}</Text>
+          </Stack>
+        </Stack>
+      </Card>
+    </motion.div></Layout></PageContext.Provider>;
 }

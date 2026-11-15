@@ -1,10 +1,10 @@
 import React, {
   useState, useEffect, useRef, useMemo, useCallback,
 } from 'react';
+import { Button, SearchInput, Card, EmptyState, Text } from '../ui';
 import { useNavigate } from '@tanstack/react-router';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
-  Search,
   CornerDownLeft,
   ArrowUp,
   ArrowDown,
@@ -172,18 +172,18 @@ export default function CommandPalette() {
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: -8, scale: 0.98 }}
             transition={{ duration: 0.18, ease: [0.16, 1, 0.3, 1] }}
-            className="w-full max-w-xl bg-ink border border-ink-line rounded-lg shadow-2xl overflow-hidden"
+            className="w-full max-w-xl shadow-2xl"
             onMouseDown={(e) => e.stopPropagation()}
             role="dialog"
             aria-modal="true"
             aria-label="Tool search"
           >
+            <Card padding="none">
             {/* Search field */}
             <div className="flex items-center gap-3 px-4 h-14 border-b border-ink-line">
-              <Search className="w-[18px] h-[18px] shrink-0 text-slate-500" />
-              <input
+              <div className="flex-1">
+              <SearchInput
                 ref={inputRef}
-                type="text"
                 value={query}
                 onChange={(e) => {
                   setQuery(e.target.value);
@@ -192,8 +192,8 @@ export default function CommandPalette() {
                 onKeyDown={onInputKeyDown}
                 placeholder="Search tools…"
                 aria-label="Search tools"
-                className="flex-1 bg-transparent text-slate-100 placeholder-slate-600 font-mono text-[14px] focus:outline-none"
               />
+              </div>
               <kbd className="hidden sm:inline-flex items-center font-mono text-[10px] text-slate-500 border border-ink-line rounded px-1.5 py-0.5">
                 esc
               </kbd>
@@ -205,10 +205,7 @@ export default function CommandPalette() {
               className="max-h-[52vh] overflow-y-auto custom-scrollbar py-2"
             >
               {results.length === 0 ? (
-                <div className="px-4 py-10 text-center font-mono text-[13px] text-slate-500">
-                  no tools match
-                  <span className="text-slate-200"> {query}</span>
-                </div>
+                <EmptyState title="No tools match" description={`Try a different search than “${query}”.`} />
               ) : (
                 results.map((command, index) => {
                   const Icon = command.icon;
@@ -218,31 +215,24 @@ export default function CommandPalette() {
                   return (
                     <React.Fragment key={command.key}>
                       {showGroup && (
-                        <div className="px-4 pt-3 pb-1 font-mono text-[10px] uppercase tracking-[0.18em] text-slate-500">
-                          {command.group}
-                        </div>
+                        <div className="px-4 pt-3 pb-1"><Text variant="caption" tone="muted">{command.group}</Text></div>
                       )}
-                      <button
-                        type="button"
+                      <Button variant="listItem"
+                        selected={isActive}
                         data-index={index}
                         onMouseMove={() => setActiveIndex(index)}
                         onClick={() => go(command)}
-                        className={`w-full flex items-center gap-3 px-4 py-2.5 text-left font-mono text-[13px] transition-colors ${
-                          isActive
-                            ? 'bg-signal/25 text-white'
-                            : 'text-slate-300 hover:bg-white/[0.04]'
-                        }`}
                       >
                         <Icon
                           className={`w-[18px] h-[18px] shrink-0 ${
-                            isActive ? 'text-signal-bright' : 'text-slate-500'
+                            isActive ? 'text-green-800' : 'text-slate-500'
                           }`}
                         />
                         <span className="truncate">{command.name}</span>
                         {isActive && (
                           <CornerDownLeft className="ml-auto w-3.5 h-3.5 text-slate-400 shrink-0" />
                         )}
-                      </button>
+                      </Button>
                     </React.Fragment>
                   );
                 })
@@ -264,6 +254,7 @@ export default function CommandPalette() {
                 {results.length} {results.length === 1 ? 'tool' : 'tools'}
               </span>
             </div>
+            </Card>
           </motion.div>
         </motion.div>
       )}

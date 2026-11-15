@@ -17,6 +17,7 @@ import {
   Grid,
 } from 'lucide-react';
 import Layout from '../components/Layout';
+import { PageHeader, Button, Select, Input, Card, Panel, Stack, Toolbar, Text, Field, EmptyState, Alert, MetricCard, StatsGrid, SectionHeader, Badge } from '../components/ui';
 import PageContext from '../contexts/page';
 import { PAGE } from '../constants/PageURL';
 
@@ -832,126 +833,23 @@ export default function KeyboardTester() {
           animate={{ opacity: 1, y: 0 }}
           className="w-full flex flex-col space-y-6"
         >
-          {/* Main Title Area */}
-          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-            <div>
-              <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight flex items-center gap-2.5">
-                <Keyboard className="w-8 h-8 text-amber-500" />
-                Hardware Keyboard Tester
-              </h1>
-              <p className="mt-1 text-sm sm:text-base text-slate-500">
-                Verify multi-key rollover (NKRO), diagnose sticky switches,
-                test ghosting nodes, and customize layout skins. (Keys with
-                OS conflicts like F1–F12 or Fn can be clicked to test manually).
-              </p>
-            </div>
+          <PageHeader title="Hardware Keyboard Tester" description="Press keys to check switches and rollover. Keys reserved by your operating system can also be clicked to test them.">
+            <Button variant="secondary" onClick={resetTester}><RotateCcw className="w-4 h-4" /> Reset</Button>
+          </PageHeader>
 
-            {/* Control Button panel */}
-            <div className="flex items-center gap-3 self-start sm:self-auto shrink-0">
-              <button
-                type="button"
-                onClick={resetTester}
-                className="flex items-center gap-1.5 px-4 py-2.5 bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold rounded-2xl shadow-sm hover:shadow transition-all"
-              >
-                <RotateCcw className="w-4 h-4" />
-                Reset Canvas
-              </button>
-            </div>
-          </div>
+          <StatsGrid columns={4}>
+            <MetricCard icon={<Sliders />} label="Layout template" value={layoutLabel} />
+            <MetricCard icon={<CheckCircle />} label="Keys calibrated" value={`${testedKeysCount} / ${totalKeysInLayout}`} description={`${testedPercentage}% tested`} />
+            <MetricCard icon={<Flame />} label="Active held keys" value={Object.values(pressedKeys).filter(Boolean).length} />
+            <MetricCard icon={<Sparkles />} label="Rollover peak" value={`${maxRollover} keys`} />
+          </StatsGrid>
 
-          {/* Quick Specifications Banner Stats */}
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-            <div className="p-4 bg-white border border-slate-200 rounded-2xl shadow-sm flex items-center gap-3.5">
-              <div className="w-10 h-10 rounded-xl bg-amber-50 flex items-center justify-center text-amber-500 shrink-0">
-                <Sliders className="w-5 h-5" />
-              </div>
-              <div className="min-w-0">
-                <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">Layout Template</span>
-                <span className="text-sm font-extrabold text-slate-800 capitalize block">
-                  {layoutLabel}
-                </span>
-              </div>
-            </div>
-
-            <div className="p-4 bg-white border border-slate-200 rounded-2xl shadow-sm flex items-center gap-3.5">
-              <div className="w-10 h-10 rounded-xl bg-emerald-50 flex items-center justify-center text-emerald-500 shrink-0">
-                <CheckCircle className="w-5 h-5" />
-              </div>
-              <div className="min-w-0 flex-1">
-                <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">Keys Calibrated</span>
-                <span className="text-sm font-extrabold text-slate-800 block">
-                  {testedKeysCount} / {totalKeysInLayout}
-                  <span className="text-xs font-medium text-slate-400 ml-1">
-                    ({testedPercentage}%)
-                  </span>
-                </span>
-              </div>
-            </div>
-
-            <div className="p-4 bg-white border border-slate-200 rounded-2xl shadow-sm flex items-center gap-3.5">
-              <div className="w-10 h-10 rounded-xl bg-rose-50 flex items-center justify-center text-rose-500 shrink-0">
-                <Flame className="w-5 h-5" />
-              </div>
-              <div className="min-w-0">
-                <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">Active Held Keys</span>
-                <span className="text-sm font-extrabold text-slate-800 block">
-                  {Object.values(pressedKeys).filter(Boolean).length} Keys Active
-                </span>
-              </div>
-            </div>
-
-            <div className="p-4 bg-white border border-slate-200 rounded-2xl shadow-sm flex items-center gap-3.5">
-              <div className="w-10 h-10 rounded-xl bg-indigo-50 flex items-center justify-center text-indigo-500 shrink-0">
-                <Sparkles className="w-5 h-5" />
-              </div>
-              <div className="min-w-0">
-                <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">NKRO Rollover peak</span>
-                <span className="text-sm font-extrabold text-slate-800 block">
-                  {maxRollover} Max Congruent
-                </span>
-              </div>
-            </div>
-          </div>
-
-          {/* Quick Real-Time Large Visual Display of Last Key Pressed */}
-          <div className="bg-white border border-slate-200 rounded-3xl p-5 shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-4">
-            <div className="flex items-center gap-3.5">
-              <div className="p-2.5 rounded-xl bg-indigo-50 text-indigo-500">
-                <Terminal className="w-5 h-5" />
-              </div>
-              <div>
-                <span className="text-xs font-bold text-slate-400 block tracking-wide uppercase">Real-Time Core Stream</span>
-                <p className="text-sm text-slate-600 font-medium">
-                  Press any physical key on your keyboard to instantly run verification scans.
-                </p>
-              </div>
-            </div>
-
-            <div className="flex items-center gap-4 shrink-0">
-              {lastPressed ? (
-                <div className="flex items-center gap-3.5 bg-slate-50 border border-slate-150 px-4 py-2 rounded-2xl">
-                  <div className="text-right">
-                    <span className="text-[10px] text-slate-400 uppercase font-bold block">Key Value</span>
-                    <span className="text-xs font-mono font-bold text-indigo-600">
-                      &quot;{lastPressed.key === ' ' ? 'Space' : lastPressed.key}&quot;
-                    </span>
-                  </div>
-                  <div className="h-6 w-px bg-slate-200" />
-                  <div>
-                    <span className="text-[10px] text-slate-400 uppercase font-bold block">Physical Code</span>
-                    <span className="text-xs font-mono font-bold text-emerald-600">{lastPressed.code}</span>
-                  </div>
-                </div>
-              ) : (
-                <div className="text-xs font-semibold text-slate-400 px-4 py-2 bg-slate-50 border border-slate-100 rounded-2xl">
-                  Waiting for hardware event...
-                </div>
-              )}
-            </div>
-          </div>
+          <Panel title="Real-time key stream" icon={<Terminal />} description="Press any physical key to inspect its key value and physical code.">
+            {lastPressed ? <Toolbar align="start"><Badge>Key: {lastPressed.key === ' ' ? 'Space' : lastPressed.key}</Badge><Badge>Code: {lastPressed.code}</Badge></Toolbar> : <Text variant="small" tone="muted">Waiting for a keyboard event…</Text>}
+          </Panel>
 
           {/* Keyboard Outer Container - Now taking 100% full width of screen at the top! */}
-          <div className="bg-white rounded-3xl border border-slate-200 p-6 shadow-sm overflow-x-auto select-none w-full">
+          <Card className="overflow-x-auto select-none w-full">
             {layoutType === 'mac' && (
               <div className="flex flex-col gap-1.5 min-w-[700px] mx-auto py-1">
                 {MAC_LAYOUT.map((row, rIdx) => (
@@ -1086,7 +984,7 @@ export default function KeyboardTester() {
                 )}
               </div>
             )}
-          </div>
+          </Card>
 
           {/* Underneath Keyboard: Controls Sidebar & Diagnostics Grid */}
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 items-start">
@@ -1094,110 +992,73 @@ export default function KeyboardTester() {
             {/* Column 1: Config Panels (Layout, Synthesizer, Skins) */}
             <div className="space-y-6">
               {/* Option Selector 1: Layout Engine */}
-              <div className="bg-white rounded-3xl border border-slate-200 p-5 shadow-sm space-y-4">
-                <h3 className="text-sm font-extrabold text-slate-900 border-b border-slate-50 pb-2.5 flex items-center gap-2">
-                  <Settings className="w-4 h-4 text-amber-500" />
-                  Layout Engine
-                </h3>
-
-                <div className="flex flex-col gap-2">
+              <Panel title="Layout engine" icon={<Settings />}>
+                <Stack gap="sm">
                   {[
                     { id: 'mac', label: 'MacBook Pro Compact' },
                     { id: 'win-tkl', label: 'Windows TKL (80%)' },
                     { id: 'win-full', label: 'Windows Full (104 Key)' },
                   ].map((lay) => (
-                    <button
+                    <Button variant="option"
+                      aria-pressed={layoutType === lay.id}
                       key={lay.id}
                       type="button"
                       onClick={() => handleLayoutChange(lay.id)}
-                      className={`w-full px-3.5 py-2.5 rounded-xl border text-xs font-bold text-left transition-all ${layoutType === lay.id
-                        ? 'bg-slate-900 border-slate-900 text-white shadow-sm'
-                        : 'bg-slate-50 border-slate-200 text-slate-600 hover:bg-slate-100 hover:border-slate-300'
-                      }`}
+                      fullWidth align="start" size="sm"
                     >
                       {lay.label}
-                    </button>
+                    </Button>
                   ))}
-                </div>
-              </div>
+                </Stack>
+              </Panel>
 
               {/* Option Selector 2: Sound Synthesis & Mechanical Switches */}
-              <div className="bg-white rounded-3xl border border-slate-200 p-5 shadow-sm space-y-4">
-                <div className="flex items-center justify-between border-b border-slate-50 pb-2.5">
-                  <h3 className="text-sm font-extrabold text-slate-900 flex items-center gap-2">
-                    {soundEnabled ? (
-                      <Volume2 className="w-4 h-4 text-emerald-500" />
-                    ) : (
-                      <VolumeX className="w-4 h-4 text-slate-400" />
-                    )}
-                    Switch Synthesizer
-                  </h3>
-
-                  <button
-                    type="button"
-                    onClick={unlockAudioEngine}
-                    className={`px-3 py-1.5 rounded-xl text-[10px] font-extrabold uppercase tracking-wide transition-all ${soundEnabled
-                      ? 'bg-emerald-50 text-emerald-600 border border-emerald-100'
-                      : 'bg-slate-100 text-slate-600 hover:bg-slate-200 border border-slate-200'
-                    }`}
-                  >
-                    {soundEnabled ? 'Active' : 'Muted'}
-                  </button>
-                </div>
-
+              <Panel title="Switch synthesizer" icon={soundEnabled ? <Volume2 /> : <VolumeX />} actions={<Button variant="option" aria-pressed={soundEnabled} onClick={unlockAudioEngine} size="sm">{soundEnabled ? 'Active' : 'Muted'}</Button>}>
                 <div className="space-y-3.5">
                   {/* Switch profiles */}
-                  <div className="space-y-1.5">
-                    <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">Stem Profile</span>
-                    <select
+                  <Field label="Stem profile" htmlFor="stem-profile">
+                    <Select id="stem-profile"
+                      aria-label="Stem profile"
                       value={soundProfile}
                       onChange={(e) => setSoundProfile(e.target.value)}
                       disabled={!soundEnabled}
-                      className="w-full text-xs font-semibold px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl outline-none focus:border-amber-500 disabled:opacity-50 disabled:cursor-not-allowed text-slate-700"
+
                     >
                       <option value="clicky">Cherry MX Blue (Clicky)</option>
                       <option value="tactile">Cherry MX Brown (Tactile)</option>
                       <option value="linear">Cherry MX Red (Linear)</option>
-                    </select>
-                  </div>
+                    </Select>
+                  </Field>
 
                   {/* Volume Slider */}
-                  <div className="space-y-1.5">
-                    <div className="flex items-center justify-between">
-                      <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Synth Gain</span>
-                      <span className="text-[10px] font-bold text-slate-500">{Math.round(volume * 100)}%</span>
-                    </div>
-                    <input
+                  <Field label={`Synth gain (${Math.round(volume * 100)}%)`} htmlFor="synth-gain">
+                    <Input id="synth-gain"
                       type="range"
+                      aria-label="Synth gain"
                       min="0"
                       max="1"
                       step="0.05"
                       value={volume}
                       disabled={!soundEnabled}
                       onChange={(e) => setVolume(parseFloat(e.target.value))}
-                      className="w-full h-1 bg-slate-100 border border-slate-200 rounded-lg appearance-none cursor-pointer accent-slate-900 disabled:opacity-50"
+                      width="full"
                     />
-                  </div>
+                  </Field>
                 </div>
-              </div>
+              </Panel>
 
               {/* Option Selector 3: Visual Theme Skin Customizer */}
-              <div className="bg-white rounded-3xl border border-slate-200 p-5 shadow-sm space-y-4">
-                <h3 className="text-sm font-extrabold text-slate-900 border-b border-slate-50 pb-2.5 flex items-center gap-2">
-                  <Layers className="w-4 h-4 text-indigo-500" />
-                  Keycap Skin Colors
-                </h3>
+              <Panel title="Keycap skin colors" icon={<Layers />}>
+
 
                 <div className="grid grid-cols-2 gap-2.5">
                   {THEMES.map((th) => (
-                    <button
+                    <Button variant="option"
+                      aria-pressed={activeTheme.id === th.id}
                       key={th.id}
                       type="button"
                       onClick={() => setActiveTheme(th)}
-                      className={`p-2.5 rounded-xl border text-center flex flex-col items-center justify-center gap-1.5 transition-all ${activeTheme.id === th.id
-                        ? 'bg-slate-50 border-slate-900 ring-1 ring-slate-900'
-                        : 'bg-slate-50 border-slate-200 hover:border-slate-300'
-                      }`}
+                      direction="column" size="sm"
                     >
                       {/* Theme Indicator color circles */}
                       <div className="flex gap-1">
@@ -1207,25 +1068,14 @@ export default function KeyboardTester() {
                       <span className="text-[10px] font-extrabold text-slate-600 leading-tight">
                         {th.name.split(' ')[1]}
                       </span>
-                    </button>
+                    </Button>
                   ))}
                 </div>
-              </div>
+              </Panel>
             </div>
 
             {/* Column 2: Anti-Ghosting Combos Checklist */}
-            <div className="bg-white rounded-3xl border border-slate-200 p-5 shadow-sm space-y-4">
-              <div>
-                <h3 className="text-sm font-extrabold text-slate-900 flex items-center gap-2">
-                  <Grid className="w-4 h-4 text-indigo-500" />
-                  Anti-Ghosting Combos Checklist
-                </h3>
-                <p className="text-[11px] text-slate-400 mt-1">
-                  Hold these key combinations simultaneously to test layout
-                  hardware bottlenecks.
-                </p>
-              </div>
-
+            <Panel title="Anti-ghosting combos checklist" icon={<Grid />} description="Hold these key combinations simultaneously to test layout hardware bottlenecks.">
               <div className="space-y-3 pt-1">
                 {COMBO_PRESETS.map((combo) => {
                   const { active, tested } = getComboState(combo.keys);
@@ -1238,7 +1088,7 @@ export default function KeyboardTester() {
                         <span className={`text-xs font-bold block ${getComboTitleClass(active, tested)}`}>
                           {combo.name}
                         </span>
-                        <span className="text-[10px] text-slate-400 block pt-0.5 leading-normal">
+                        <span className="text-[10px] text-slate-500 block pt-0.5 leading-normal">
                           {combo.description}
                         </span>
                         {/* Visual pill caps for codes included in the combo */}
@@ -1268,26 +1118,12 @@ export default function KeyboardTester() {
                   );
                 })}
               </div>
-            </div>
+            </Panel>
 
             {/* Column 3: Hardware Signal Log (Capped history container) */}
-            <div className="bg-white rounded-3xl border border-slate-200 p-5 shadow-sm flex flex-col justify-between h-[410px]">
+            <Card className="flex flex-col justify-between h-[410px]">
               <div className="space-y-4 flex flex-col h-full min-h-0">
-                <div className="flex items-center justify-between border-b border-slate-100 pb-2.5 shrink-0">
-                  <h3 className="text-sm font-extrabold text-slate-900 flex items-center gap-2">
-                    <History className="w-4 h-4 text-emerald-500" />
-                    Hardware Signal Log
-                  </h3>
-
-                  <button
-                    type="button"
-                    onClick={() => setHistoryLog([])}
-                    disabled={historyLog.length === 0}
-                    className="text-[10px] font-bold text-slate-400 hover:text-rose-500 transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
-                  >
-                    Clear log
-                  </button>
-                </div>
+                <SectionHeader title="Hardware signal log" icon={<History />} actions={<Button variant="subtle" size="sm" onClick={() => setHistoryLog([])} disabled={historyLog.length === 0}>Clear log</Button>} />
 
                 {/* Scrollable log area with local scroll containerRef */}
                 <div
@@ -1300,7 +1136,7 @@ export default function KeyboardTester() {
                         key={log.id}
                         className="flex items-center justify-between py-1 px-2 hover:bg-slate-50 rounded-lg transition-colors border border-transparent hover:border-slate-100"
                       >
-                        <span className="text-slate-400 text-[10px]">{log.time}</span>
+                        <span className="text-slate-500 text-[10px]">{log.time}</span>
                         <span className="font-semibold text-slate-700">Code: {log.code}</span>
                         <span className="text-indigo-600 font-extrabold">
                           &quot;{log.key === ' ' ? 'Space' : log.key}&quot;
@@ -1308,29 +1144,16 @@ export default function KeyboardTester() {
                       </div>
                     ))
                   ) : (
-                    <div className="h-full flex flex-col items-center justify-center text-center p-4">
-                      <Terminal className="w-8 h-8 text-slate-300 stroke-[1.5] mb-2" />
-                      <span className="text-slate-400 text-xs font-semibold">No hardware events logged</span>
-                      <span className="text-[10px] text-slate-300 mt-1 max-w-[200px]">
-                        Physical key logs will stream here in real-time
-                      </span>
-                    </div>
+                    <EmptyState icon={<Terminal />} title="No hardware events logged" description="Physical key logs will stream here in real time." />
                   )}
                 </div>
               </div>
-            </div>
+            </Card>
 
           </div>
 
           {/* Informational Guidelines Alert */}
-          <div
-            className="bg-amber-50/50 border border-amber-200/60 rounded-2xl p-4 flex gap-3 text-xs text-amber-800 leading-relaxed"
-          >
-            <HelpCircle className="w-5 h-5 shrink-0 text-amber-600 mt-0.5" />
-            <div>
-              <span className="font-extrabold block mb-0.5">
-                Browser Sandbox &amp; System Hotkey Conflicts
-              </span>
+          <Alert tone="warning" title="Browser sandbox and system hotkey conflicts">
               <p>
                 To maintain system security, web browsers sandbox keyboard events,
                 meaning high-privilege OS-level shortcuts cannot be blocked.
@@ -1358,8 +1181,7 @@ export default function KeyboardTester() {
                   by the OS/browser and cannot be registered by the tester.
                 </p>
               </div>
-            </div>
-          </div>
+          </Alert>
         </motion.div>
       </Layout>
     </PageContext.Provider>

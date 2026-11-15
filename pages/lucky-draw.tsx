@@ -1,3 +1,4 @@
+import { Toolbar, PageHeader, Toggle, Button, Textarea, Card, Text, Stack, Panel } from '../components/ui';
 import React, { useState, useEffect, useRef } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import {
@@ -791,78 +792,42 @@ export default function LuckyDrawTools() {
         description="A beautiful, interactive circular wheel of fortune, physical gift mystery boxes, and high-fidelity scratch cards."
       >
         <div className="max-w-6xl mx-auto pb-16">
-          {/* Header Description */}
-          <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 mb-8">
-            <div>
-              <h1 className="text-3xl font-black text-slate-900 tracking-tight flex items-center gap-3">
-                <div className="p-2 bg-amber-100 rounded-2xl">
-                  <Sparkles className="w-6 h-6 text-amber-600" />
-                </div>
-                Lucky Draw Tools
-              </h1>
-              <p className="mt-2 text-slate-500 max-w-xl text-sm font-medium">
-                Sleek, highly-gamified interactive tools for party events, gift giveaways, or split picking decisions with customizable lists.
-              </p>
-            </div>
-
-            {/* Global sound / duplicates controls */}
-            <div className="flex items-center gap-2 bg-white px-4 py-2 border border-slate-200 rounded-2xl shadow-sm">
-              <button
-                onClick={() => setIsSoundMuted(!isSoundMuted)}
-                className={`p-2 rounded-xl transition-all ${isSoundMuted
-                  ? "text-slate-400 hover:text-slate-500 bg-slate-50"
-                  : "text-amber-500 bg-amber-50 hover:bg-amber-100"
-                  }`}
-                title={isSoundMuted ? "Unmute sound" : "Mute sound"}
-              >
-                {isSoundMuted ? <VolumeX className="w-4 h-4" /> : <Volume2 className="w-4 h-4" />}
-              </button>
-              <div className="h-6 w-[1px] bg-slate-200" />
-              <label className="flex items-center gap-2 cursor-pointer select-none text-xs font-bold text-slate-600 pl-1">
-                <input
-                  type="checkbox"
-                  checked={removeOnWin}
-                  onChange={(e) => setRemoveOnWin(e.target.checked)}
-                  className="rounded border-slate-300 text-amber-600 focus:ring-amber-500"
-                />
-                Remove Winner
-              </label>
-            </div>
-          </div>
+          <PageHeader title="Lucky Draw Tools" description="Choose a wheel, mystery box, or scratch card to pick from your list.">
+            <Toolbar>
+              <Button variant="toolbar" size="icon" selected={!isSoundMuted} onClick={() => setIsSoundMuted(!isSoundMuted)} aria-pressed={!isSoundMuted} aria-label={isSoundMuted ? "Unmute sound" : "Mute sound"} icon={isSoundMuted ? <VolumeX /> : <Volume2 />} />
+              <Toggle label="Remove winner" checked={removeOnWin} onChange={setRemoveOnWin} />
+            </Toolbar>
+          </PageHeader>
 
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
             {/* Left Column: Play Center Viewport */}
             <div className="lg:col-span-8 space-y-6">
               {/* Tab Navigation */}
-              <div className="bg-[#1e1e1e] p-1.5 rounded-3xl flex gap-1 shadow-sm border border-slate-800">
+              <div className="bg-surface p-1.5 rounded-2xl flex gap-1 border border-bench-line">
                 {[
                   { id: "wheel", label: "Wheel", desc: "Classic Wheel" },
                   { id: "gift", label: "Mystery Box", desc: "Unboxing Present" },
                   { id: "scratch", label: "Scratch", desc: "Scratch Card" }
                 ].map((tab) => (
-                  <button
+                  <Button variant="segment" selected={activeTab === tab.id} aria-pressed={activeTab === tab.id}
                     key={tab.id}
                     onClick={() => {
                       if (isDrawing) return;
                       setActiveTab(tab.id);
                       setDrawResult(null);
                     }}
-                    disabled={isDrawing}
-                    className={`flex-1 py-3 px-2 rounded-2xl font-black text-xs sm:text-sm tracking-wider uppercase transition-all duration-200 flex flex-col items-center justify-center ${activeTab === tab.id
-                      ? "bg-slate-800 text-white shadow-lg border border-slate-700 bg-gradient-to-tr from-amber-500/10 to-transparent"
-                      : "text-slate-400 hover:text-slate-200 hover:bg-[#252525]"
-                      }`}
+                    disabled={isDrawing} grow
                   >
                     <span>{tab.label}</span>
                     <span className="text-[9px] font-medium tracking-normal text-slate-500 hidden sm:inline uppercase mt-0.5">
                       {tab.desc}
                     </span>
-                  </button>
+                  </Button>
                 ))}
               </div>
 
               {/* Viewport Frame */}
-              <div className="bg-white rounded-[2.5rem] shadow-sm border border-slate-200 p-6 sm:p-8 flex flex-col items-center justify-center min-h-[480px] relative overflow-hidden">
+              <Card padding="lg">
                 <canvas
                   ref={confettiCanvasRef}
                   className="absolute inset-0 pointer-events-none z-30 w-full h-full"
@@ -890,13 +855,12 @@ export default function LuckyDrawTools() {
                         <canvas ref={wheelCanvasRef} className="mx-auto select-none" />
                       </div>
 
-                      <button
+                      <Button variant="primary"
                         onClick={spinWheel}
                         disabled={participants.length === 0 || isDrawing}
-                        className="w-full sm:w-auto px-12 py-4.5 bg-slate-900 text-white rounded-2xl font-black uppercase tracking-widest text-sm hover:bg-slate-800 disabled:opacity-40 transition-all shadow-xl shadow-slate-900/10 flex items-center justify-center gap-3 border-2 border-slate-800"
                       >
                         <Play className="w-4 h-4 fill-white" /> SPIN WHEEL
-                      </button>
+                      </Button>
                     </motion.div>
                   )}
 
@@ -956,20 +920,18 @@ export default function LuckyDrawTools() {
                       </div>
 
                       {giftState !== "idle" ? (
-                        <button
+                        <Button variant="secondary"
                           onClick={resetGiftBox}
-                          className="px-8 py-3 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold rounded-2xl transition-all text-sm flex items-center gap-2 border border-slate-200"
                         >
                           <RotateCcw className="w-4 h-4" /> Reset Present
-                        </button>
+                        </Button>
                       ) : (
-                        <button
+                        <Button variant="primary"
                           onClick={openGiftBox}
                           disabled={participants.length === 0 || isDrawing}
-                          className="w-full sm:w-auto px-12 py-4.5 bg-slate-900 text-white rounded-2xl font-black uppercase tracking-widest text-sm hover:bg-slate-800 disabled:opacity-40 transition-all shadow-xl shadow-slate-900/10 flex items-center justify-center gap-3 border-2 border-slate-800"
                         >
                           <Play className="w-4 h-4 fill-white" /> OPEN BOX
-                        </button>
+                        </Button>
                       )}
                     </motion.div>
                   )}
@@ -1020,79 +982,73 @@ export default function LuckyDrawTools() {
                         </span>
                       </div>
 
-                      <button
+                      <Button variant="secondary"
                         onClick={handleResetScratchCard}
-                        className="px-8 py-3 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold rounded-2xl transition-all text-sm flex items-center gap-2 border border-slate-200"
                       >
                         <RotateCcw className="w-4 h-4" /> Reset New Card
-                      </button>
+                      </Button>
                     </motion.div>
                   )}
                 </AnimatePresence>
-              </div>
+              </Card>
             </div>
 
             {/* Right Column: Configuration & List Controls */}
             <div className="lg:col-span-4 space-y-6">
               {/* Entrants Text Area */}
-              <div className="bg-white rounded-3xl border border-slate-200 shadow-sm p-5 relative overflow-hidden">
-                <div className="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-amber-500 to-yellow-500" />
-                <h3 className="text-sm font-black text-slate-800 tracking-wider uppercase mb-3 flex justify-between items-center">
+              <Card padding="lg">
+                <Text as="h3" variant="heading">
                   <span>Participants list</span>
                   <span className="text-xs text-slate-400 font-semibold lowercase">
                     {participants.length} items
                   </span>
-                </h3>
+                </Text>
 
-                <textarea
+                <Textarea
+                  aria-label="Participants list, one per line"
                   value={inputText}
                   onChange={(e) => handleInputChange(e.target.value)}
                   placeholder="Paste name rows here..."
-                  className="w-full h-52 p-4 bg-slate-50 border border-slate-200 rounded-2xl text-xs sm:text-sm font-bold text-slate-700 focus:outline-none focus:border-amber-400 focus:ring-1 focus:ring-amber-400 transition-all resize-none custom-scrollbar"
+                  size="lg" resize="none"
                 />
+
+                <p className="mt-2 text-xs text-slate-600">Enter one participant per line to start a draw.</p>
 
                 {/* Preset Fast Actions */}
                 <div className="mt-3.5 flex flex-wrap gap-1.5">
-                  <button
+                  <Button variant="secondary" size="xs"
                     onClick={() => applyPreset("names")}
-                    className="px-3 py-1.5 bg-slate-50 hover:bg-slate-100 text-slate-600 text-[10px] font-bold rounded-lg border border-slate-200/60 transition-all uppercase tracking-wide"
                   >
                     Names Preset
-                  </button>
-                  <button
+                  </Button>
+                  <Button variant="secondary" size="xs"
                     onClick={() => applyPreset("prizes")}
-                    className="px-3 py-1.5 bg-slate-50 hover:bg-slate-100 text-slate-600 text-[10px] font-bold rounded-lg border border-slate-200/60 transition-all uppercase tracking-wide"
                   >
                     Prizes Preset
-                  </button>
-                  <button
+                  </Button>
+                  <Button variant="secondary" size="xs"
                     onClick={() => applyPreset("numbers")}
-                    className="px-3 py-1.5 bg-slate-50 hover:bg-slate-100 text-slate-600 text-[10px] font-bold rounded-lg border border-slate-200/60 transition-all uppercase tracking-wide"
                   >
                     ID Tickets
-                  </button>
+                  </Button>
                 </div>
-              </div>
+              </Card>
 
               {/* Segment color customizer (Only for Wheel) */}
               {activeTab === "wheel" && (
-                <div className="bg-white rounded-3xl border border-slate-200 shadow-sm p-5">
-                  <h3 className="text-sm font-black text-slate-800 tracking-wider uppercase mb-3 flex items-center gap-1.5">
+                <Panel padding="lg" title={<>
                     Wheel Theme
-                  </h3>
+                  </>}>
+
                   <div className="grid grid-cols-3 gap-2">
                     {[
                       { id: "vibrant", label: "Vibrant", colors: ["#2563eb", "#db2777", "#16a34a"] },
                       { id: "neon", label: "Neon Party", colors: ["#ff007f", "#00ffff", "#80ff00"] },
                       { id: "gold", label: "Golden Lux", colors: ["#ca8a04", "#78350f", "#fef08a"] }
                     ].map((theme) => (
-                      <button
+                      <Button variant="option" selected={activeTheme === theme.id} aria-pressed={activeTheme === theme.id}
                         key={theme.id}
                         onClick={() => setActiveTheme(theme.id)}
-                        className={`p-2 bg-slate-50 border rounded-xl flex flex-col items-center gap-2 transition-all ${activeTheme === theme.id
-                          ? "border-amber-500 bg-amber-50/20"
-                          : "border-slate-200 hover:border-slate-300"
-                          }`}
                       >
                         <span className="text-[10px] font-bold text-slate-600">{theme.label}</span>
                         <div className="flex gap-0.5">
@@ -1104,26 +1060,24 @@ export default function LuckyDrawTools() {
                             />
                           ))}
                         </div>
-                      </button>
+                      </Button>
                     ))}
                   </div>
-                </div>
+                </Panel>
               )}
 
               {/* Winner Logs History Panel */}
-              <div className="bg-white rounded-3xl border border-slate-200 shadow-sm p-5 relative overflow-hidden">
-                <div className="absolute top-0 left-0 w-full h-1 bg-slate-800" />
+              <Card padding="lg">
                 <div className="flex justify-between items-center mb-3">
-                  <h3 className="text-sm font-black text-slate-800 tracking-wider uppercase flex items-center gap-2">
+                  <Text as="h3" variant="heading">
                     <History className="w-4 h-4 text-slate-400" /> Draw History
-                  </h3>
+                  </Text>
                   {winnersHistory.length > 0 && (
-                    <button
+                    <Button variant="danger" size="xs"
                       onClick={clearHistory}
-                      className="text-[10px] font-bold text-slate-400 hover:text-red-500 transition-colors uppercase tracking-wider flex items-center gap-0.5"
                     >
                       <Trash2 className="w-3 h-3" /> Clear
-                    </button>
+                    </Button>
                   )}
                 </div>
 
@@ -1151,7 +1105,7 @@ export default function LuckyDrawTools() {
                     </div>
                   )}
                 </div>
-              </div>
+              </Card>
             </div>
           </div>
         </div>
@@ -1174,25 +1128,24 @@ export default function LuckyDrawTools() {
                   <Sparkles className="w-10 h-10 animate-pulse" />
                 </div>
 
-                <h2 className="text-xs font-black uppercase tracking-[0.25em] text-slate-400 mb-2">
+                <Text as="h2" variant="heading">
                   CONGRATULATIONS!
-                </h2>
-                <h3 className="text-xl font-black text-slate-800 mb-4 tracking-tight">
+                </Text>
+                <Text as="h3" variant="heading">
                   We Have A Winner
-                </h3>
+                </Text>
 
                 <div className="bg-slate-900 text-amber-400 rounded-3xl p-5 text-2xl sm:text-3xl font-black mb-8 break-all shadow-inner tracking-tight border border-slate-800 leading-normal">
                   {drawResult}
                 </div>
 
-                <div className="flex gap-3">
-                  <button
+                <Stack direction="row" gap="sm">
+                  <Button variant="primary" grow
                     onClick={handleConfirmWinner}
-                    className="flex-1 py-3 px-6 bg-slate-900 hover:bg-slate-800 text-white font-black text-xs uppercase tracking-wider rounded-2xl transition-all shadow-lg border-2 border-slate-800"
                   >
                     Confirm Winner
-                  </button>
-                </div>
+                  </Button>
+                </Stack>
               </motion.div>
             </div>
           )}

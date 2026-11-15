@@ -1,3 +1,4 @@
+import { Alert, Button, Input, Textarea, Field, Toggle, PageHeader, Stack, Card, Text, Panel, Toolbar } from '../components/ui';
 import React, { useState, useMemo, useCallback } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import {
@@ -222,44 +223,6 @@ function generateConfig(state: ConfigState) {
   return blocks.join("\n\n");
 }
 
-function Toggle({ label, hint, checked, onChange }: { label: string; hint?: string; checked: boolean; onChange: (value: boolean) => void }) {
-  return (
-    <button
-      type="button"
-      onClick={() => onChange(!checked)}
-      className="w-full flex items-center justify-between gap-3 p-3 rounded-xl border border-slate-200 bg-white hover:border-emerald-200 transition-colors text-left"
-    >
-      <div className="min-w-0">
-        <div className="text-sm font-semibold text-slate-800">{label}</div>
-        {hint && <div className="text-xs text-slate-400 mt-0.5">{hint}</div>}
-      </div>
-      <div
-        className={`w-10 h-6 rounded-full p-0.5 shrink-0 transition-colors ${
-          checked ? "bg-emerald-500" : "bg-slate-200"
-        }`}
-      >
-        <div
-          className={`w-5 h-5 bg-white rounded-full shadow transition-transform ${
-            checked ? "translate-x-4" : "translate-x-0"
-          }`}
-        />
-      </div>
-    </button>
-  );
-}
-
-function Field({ label, children }: { label: string; children: React.ReactNode }) {
-  return (
-    <label className="block">
-      <span className="text-xs font-bold text-slate-600 uppercase tracking-wider">{label}</span>
-      <div className="mt-1.5">{children}</div>
-    </label>
-  );
-}
-
-const inputClass =
-  "w-full px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm text-slate-800 focus:outline-none focus:border-emerald-400 focus:ring-1 focus:ring-emerald-400 transition-all font-mono";
-
 const HANDLERS = [
   { id: "static", label: "Static", icon: FolderTree },
   { id: "proxy", label: "Proxy", icon: Network },
@@ -269,40 +232,34 @@ const HANDLERS = [
 function LocationCard({ loc, index, onChange, onRemove }: { loc: Location; index: number; onChange: (id: string, patch: Partial<Location>) => void; onRemove: (id: string) => void }) {
   return (
     <div className="rounded-2xl border border-slate-200 p-4 space-y-3 bg-slate-50/50">
-      <div className="flex items-center gap-2">
+      <Stack direction="row" gap="sm" align="center">
         <span className="text-xs font-bold text-slate-400 uppercase tracking-wider shrink-0">
           #{index + 1}
         </span>
-        <input
-          className={`${inputClass} bg-white`}
+        <Input
+          font="mono"
           value={loc.path}
           onChange={(e) => onChange(loc.id, { path: e.target.value })}
           placeholder="/  or  /api/  or  ~* \.php$"
         />
-        <button
+        <Button variant="danger" size="icon"
           type="button"
           onClick={() => onRemove(loc.id)}
-          className="p-2 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition-colors"
           title="Remove location"
         >
           <Trash2 className="w-4 h-4" />
-        </button>
-      </div>
+        </Button>
+      </Stack>
 
       <div className="grid grid-cols-3 gap-2">
         {HANDLERS.map(({ id, label, icon: Icon }) => (
-          <button
+          <Button variant="option" size="sm" selected={loc.handler === id} aria-pressed={loc.handler === id}
             key={id}
             type="button"
             onClick={() => onChange(loc.id, { handler: id })}
-            className={`flex items-center justify-center gap-1.5 py-2 rounded-lg border text-xs font-semibold transition-all ${
-              loc.handler === id
-                ? "border-emerald-300 bg-emerald-50 text-emerald-700 ring-1 ring-emerald-100"
-                : "border-slate-200 bg-white text-slate-500 hover:border-slate-300"
-            }`}
           >
             <Icon className="w-3.5 h-3.5" /> {label}
-          </button>
+          </Button>
         ))}
       </div>
 
@@ -316,9 +273,9 @@ function LocationCard({ loc, index, onChange, onRemove }: { loc: Location; index
       )}
 
       {loc.handler === "proxy" && (
-        <div className="space-y-3">
-          <input
-            className={`${inputClass} bg-white`}
+        <Stack gap="sm">
+          <Input
+            font="mono"
             value={loc.proxyTarget}
             onChange={(e) => onChange(loc.id, { proxyTarget: e.target.value })}
             placeholder="http://127.0.0.1:3000"
@@ -329,12 +286,12 @@ function LocationCard({ loc, index, onChange, onRemove }: { loc: Location; index
             checked={loc.websocket}
             onChange={(v) => onChange(loc.id, { websocket: v })}
           />
-        </div>
+        </Stack>
       )}
 
       {loc.handler === "custom" && (
-        <textarea
-          className={`${inputClass} bg-white min-h-[90px] resize-y leading-relaxed`}
+        <Textarea
+          font="mono" size="sm"
           value={loc.custom}
           onChange={(e) => onChange(loc.id, { custom: e.target.value })}
           placeholder={"return 200 'ok';\nadd_header Content-Type text/plain;"}
@@ -349,6 +306,7 @@ export default function NginxConfigGenerator() {
   const [state, setState] = useState(DEFAULT_STATE);
   const [copied, setCopied] = useState(false);
   const [cmdCopied, setCmdCopied] = useState(false);
+  const [copyStatus, setCopyStatus] = useState("");
 
   const set = useCallback(<K extends keyof ConfigState>(key: K, value: ConfigState[K]) => {
     setState((prev) => ({ ...prev, [key]: value }));
@@ -386,10 +344,13 @@ export default function NginxConfigGenerator() {
     () => slugify(state.configName || state.serverName, "site"),
     [state.configName, state.serverName]
   );
-  const copyConfig = () => {
-    navigator.clipboard.writeText(config);
-    setCopied(true);
-    setTimeout(() => setCopied(false), 2000);
+  const copyConfig = async () => {
+    try {
+      await navigator.clipboard.writeText(config);
+      setCopied(true);
+      setCopyStatus("Configuration copied to clipboard.");
+      setTimeout(() => setCopied(false), 2000);
+    } catch { setCopyStatus("Could not copy. Please select the configuration and copy it manually."); }
   };
 
   const deployCommand = useMemo(
@@ -402,10 +363,13 @@ export default function NginxConfigGenerator() {
     [fileName]
   );
 
-  const copyCommand = () => {
-    navigator.clipboard.writeText(deployCommand);
-    setCmdCopied(true);
-    setTimeout(() => setCmdCopied(false), 2000);
+  const copyCommand = async () => {
+    try {
+      await navigator.clipboard.writeText(deployCommand);
+      setCmdCopied(true);
+      setCopyStatus("Commands copied to clipboard.");
+      setTimeout(() => setCmdCopied(false), 2000);
+    } catch { setCopyStatus("Could not copy. Please select the commands and copy them manually."); }
   };
 
   const downloadConfig = () => {
@@ -426,39 +390,28 @@ export default function NginxConfigGenerator() {
           animate={{ opacity: 1, y: 0 }}
           className="max-w-6xl mx-auto"
         >
-          <div className="mb-8">
-            <h1 className="text-3xl font-bold text-slate-900 tracking-tight flex items-center gap-3">
-              <div className="p-2 bg-emerald-100 rounded-xl">
-                <Server className="w-6 h-6 text-emerald-600" />
-              </div>
-              Nginx Config Generator
-            </h1>
-            <p className="mt-2 text-slate-500 max-w-2xl">
-              Fill in your server details and get a production-ready nginx server block.
-              Everything runs locally in your browser.
-            </p>
-          </div>
+          <PageHeader title="Nginx Config Generator" description="Fill in your server details to generate an nginx server block locally in your browser." />
 
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
             {/* Form */}
-            <div className="space-y-6">
+            <Stack gap="lg">
               {/* Server */}
-              <div className="bg-white rounded-3xl shadow-sm border border-slate-200 p-6">
-                <h3 className="text-sm font-bold text-slate-700 uppercase tracking-wider mb-4 flex items-center gap-2">
+              <Panel padding="lg" title={<>
                   <Globe className="w-4 h-4 text-emerald-500" /> Server
-                </h3>
-                <div className="space-y-4">
+                </>}>
+
+                <Stack gap="md">
                   <Field label="Config file name (optional)">
-                    <input
-                      className={inputClass}
+                    <Input
+                      font="mono"
                       value={state.configName}
                       onChange={(e) => set("configName", e.target.value)}
                       placeholder={`${fileName}.conf`}
                     />
                   </Field>
                   <Field label="Domain / Server name">
-                    <input
-                      className={inputClass}
+                    <Input
+                      font="mono"
                       value={state.serverName}
                       onChange={(e) => set("serverName", e.target.value)}
                       placeholder="example.com"
@@ -478,60 +431,59 @@ export default function NginxConfigGenerator() {
                   />
                   {!state.ssl && (
                     <Field label="Listen port">
-                      <input
+                      <Input
                         type="number"
-                        className={inputClass}
+                        font="mono"
                         value={state.port}
                         onChange={(e) => set("port", parseInt(e.target.value, 10) || 80)}
                       />
                     </Field>
                   )}
-                </div>
-              </div>
+                </Stack>
+              </Panel>
 
               {/* Static files */}
-              <div className="bg-white rounded-3xl shadow-sm border border-slate-200 p-6">
-                <h3 className="text-sm font-bold text-slate-700 uppercase tracking-wider mb-1 flex items-center gap-2">
+              <Panel padding="lg" title={<>
                   <FolderTree className="w-4 h-4 text-emerald-500" /> Static Files
-                </h3>
+                </>}>
+
                 <p className="text-xs text-slate-400 mb-4">
                   Optional server-level root, shared by all location blocks.
                 </p>
-                <div className="space-y-4">
+                <Stack gap="md">
                   <Field label="Root directory">
-                    <input
-                      className={inputClass}
+                    <Input
+                      font="mono"
                       value={state.root}
                       onChange={(e) => set("root", e.target.value)}
                       placeholder="/var/www/example.com/public"
                     />
                   </Field>
                   <Field label="Index file">
-                    <input
-                      className={inputClass}
+                    <Input
+                      font="mono"
                       value={state.indexFile}
                       onChange={(e) => set("indexFile", e.target.value)}
                       placeholder="index.html"
                     />
                   </Field>
-                </div>
-              </div>
+                </Stack>
+              </Panel>
 
               {/* Locations */}
-              <div className="bg-white rounded-3xl shadow-sm border border-slate-200 p-6">
-                <div className="flex items-center justify-between mb-4">
-                  <h3 className="text-sm font-bold text-slate-700 uppercase tracking-wider flex items-center gap-2">
+              <Card padding="lg">
+                <Toolbar >
+                  <Text as="h3" variant="heading">
                     <Network className="w-4 h-4 text-emerald-500" /> Locations
-                  </h3>
-                  <button
+                  </Text>
+                  <Button variant="secondary" size="sm"
                     type="button"
                     onClick={addLocation}
-                    className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-emerald-50 text-emerald-700 hover:bg-emerald-100 transition-colors"
                   >
                     <Plus className="w-3.5 h-3.5" /> Add location
-                  </button>
-                </div>
-                <div className="space-y-3">
+                  </Button>
+                </Toolbar>
+                <Stack gap="sm">
                   {state.locations.length === 0 && (
                     <p className="text-sm text-slate-400 text-center py-4">
                       No location blocks. Add one to handle specific routes.
@@ -555,15 +507,15 @@ export default function NginxConfigGenerator() {
                       </motion.div>
                     ))}
                   </AnimatePresence>
-                </div>
-              </div>
+                </Stack>
+              </Card>
 
               {/* TLS */}
-              <div className="bg-white rounded-3xl shadow-sm border border-slate-200 p-6">
-                <h3 className="text-sm font-bold text-slate-700 uppercase tracking-wider mb-4 flex items-center gap-2">
+              <Panel padding="lg" title={<>
                   <ShieldCheck className="w-4 h-4 text-emerald-500" /> TLS / SSL
-                </h3>
-                <div className="space-y-4">
+                </>}>
+
+                <Stack gap="md">
                   <Toggle
                     label="Enable HTTPS (SSL)"
                     hint="Listen on 443 with certificates"
@@ -589,15 +541,15 @@ export default function NginxConfigGenerator() {
                           onChange={(v) => set("http2", v)}
                         />
                         <Field label="Certificate path">
-                          <input
-                            className={inputClass}
+                          <Input
+                            font="mono"
                             value={state.certPath}
                             onChange={(e) => set("certPath", e.target.value)}
                           />
                         </Field>
                         <Field label="Certificate key path">
-                          <input
-                            className={inputClass}
+                          <Input
+                            font="mono"
                             value={state.certKeyPath}
                             onChange={(e) => set("certKeyPath", e.target.value)}
                           />
@@ -605,15 +557,15 @@ export default function NginxConfigGenerator() {
                       </motion.div>
                     )}
                   </AnimatePresence>
-                </div>
-              </div>
+                </Stack>
+              </Panel>
 
               {/* Extras */}
-              <div className="bg-white rounded-3xl shadow-sm border border-slate-200 p-6">
-                <h3 className="text-sm font-bold text-slate-700 uppercase tracking-wider mb-4">
+              <Panel padding="lg" title={<>
                   Optimizations
-                </h3>
-                <div className="space-y-4">
+                </>}>
+
+                <Stack gap="md">
                   <Toggle
                     label="Enable gzip compression"
                     checked={state.gzip}
@@ -639,33 +591,33 @@ export default function NginxConfigGenerator() {
                     />
                   )}
                   <Field label="Max upload size (client_max_body_size)">
-                    <input
-                      className={inputClass}
+                    <Input
+                      font="mono"
                       value={state.maxBodySize}
                       onChange={(e) => set("maxBodySize", e.target.value)}
                       placeholder="10m"
                     />
                   </Field>
-                </div>
-              </div>
+                </Stack>
+              </Panel>
 
               {/* Advanced */}
-              <div className="bg-white rounded-3xl shadow-sm border border-slate-200 p-6">
-                <h3 className="text-sm font-bold text-slate-700 uppercase tracking-wider mb-1 flex items-center gap-2">
+              <Panel padding="lg" title={<>
                   <SlidersHorizontal className="w-4 h-4 text-emerald-500" /> Advanced
-                </h3>
+                </>}>
+
                 <p className="text-xs text-slate-400 mb-4">
                   Any extra nginx directives, injected verbatim into the server block.
                 </p>
-                <textarea
-                  className={`${inputClass} min-h-[120px] resize-y leading-relaxed`}
+                <Textarea
+                  font="mono" size="sm"
                   value={state.customDirectives}
                   onChange={(e) => set("customDirectives", e.target.value)}
                   placeholder={"# e.g.\nerror_page 404 /404.html;\nrewrite ^/old/(.*)$ /new/$1 permanent;"}
                   spellCheck={false}
                 />
-              </div>
-            </div>
+              </Panel>
+            </Stack>
 
             {/* Output */}
             <div className="lg:sticky lg:top-6 self-start">
@@ -675,34 +627,30 @@ export default function NginxConfigGenerator() {
                     <Server className="w-4 h-4 text-emerald-400" />
                     {fileName}.conf
                   </span>
-                  <div className="flex items-center gap-2">
-                    <button
+                  <Stack direction="row" gap="sm" align="center">
+                    <Button variant="toolbarDark" size="icon"
                       onClick={clearAll}
-                      className="p-2 rounded-lg text-slate-400 hover:text-white hover:bg-[#2d2d2d] transition-colors"
                       title="Clear all fields"
+                      aria-label="Clear all fields"
                     >
                       <RotateCcw className="w-4 h-4" />
-                    </button>
-                    <button
+                    </Button>
+                    <Button variant="toolbarDark" size="icon"
                       onClick={downloadConfig}
-                      className="p-2 rounded-lg text-slate-400 hover:text-white hover:bg-[#2d2d2d] transition-colors"
                       title="Download .conf"
+                      aria-label="Download configuration"
                     >
                       <Download className="w-4 h-4" />
-                    </button>
-                    <button
+                    </Button>
+                    <Button variant="toolbarDark" size="sm" selected={copied}
                       onClick={copyConfig}
-                      className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-all ${
-                        copied
-                          ? "bg-emerald-500/20 text-emerald-400"
-                          : "bg-[#2d2d2d] text-slate-300 hover:bg-[#3a3a3a]"
-                      }`}
                     >
                       {copied ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
                       {copied ? "Copied" : "Copy"}
-                    </button>
-                  </div>
+                    </Button>
+                  </Stack>
                 </div>
+                {copyStatus && <Alert>{copyStatus}</Alert>}
                 <pre className="p-5 text-sm text-slate-200 font-mono overflow-x-auto leading-relaxed custom-scrollbar">
                   <code>{config}</code>
                 </pre>
@@ -737,17 +685,12 @@ export default function NginxConfigGenerator() {
                 <div className="mt-3 rounded-xl bg-[#1e1e1e] border border-emerald-900/30 overflow-hidden">
                   <div className="flex items-center justify-between px-3 py-1.5 border-b border-white/5">
                     <span className="text-xs font-mono text-slate-400">deploy.sh</span>
-                    <button
+                    <Button variant="toolbarDark" size="sm" selected={cmdCopied}
                       onClick={copyCommand}
-                      className={`flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-semibold transition-all ${
-                        cmdCopied
-                          ? "bg-emerald-500/20 text-emerald-400"
-                          : "bg-[#2d2d2d] text-slate-300 hover:bg-[#3a3a3a]"
-                      }`}
                     >
                       {cmdCopied ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
                       {cmdCopied ? "Copied" : "Copy"}
-                    </button>
+                    </Button>
                   </div>
                   <pre className="px-3 py-2.5 text-xs text-slate-200 font-mono overflow-x-auto leading-relaxed custom-scrollbar">
                     <code>{deployCommand}</code>

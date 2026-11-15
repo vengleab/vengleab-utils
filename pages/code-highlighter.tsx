@@ -1,3 +1,4 @@
+import { Button, Input, Select, Textarea, SegmentGroup, Card, Toolbar, Text, Label, Grid, SectionHeader, Field } from '../components/ui';
 import React, { useState, useEffect, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
@@ -272,7 +273,7 @@ def create_item(item_id: int, item: Item):
   sql: {
     name: 'SQL Analytics Query',
     code: `-- Top Performing Products Monthly Report
-SELECT 
+SELECT
     p.product_name,
     c.category_name,
     COUNT(o.order_id) AS total_orders,
@@ -863,18 +864,21 @@ export default function CodeHighlighter() {
     return code;
   };
 
-  const copyRaw = () => {
-    navigator.clipboard.writeText(activeText);
-    setCopiedRaw(true);
-    setTimeout(() => setCopiedRaw(false), 2000);
+  const copyRaw = async () => {
+    try {
+      await navigator.clipboard.writeText(activeText);
+      setCopiedRaw(true);
+      setTimeout(() => setCopiedRaw(false), 2000);
+    } catch { setCopyNotice('Could not copy. Please try again.'); }
   };
 
-  const copyHtml = () => {
+  const copyHtml = async () => {
     if (!previewRef.current) return;
-    const innerHtml = previewRef.current.innerHTML;
-    navigator.clipboard.writeText(innerHtml);
-    setCopiedHtml(true);
-    setTimeout(() => setCopiedHtml(false), 2000);
+    try {
+      await navigator.clipboard.writeText(previewRef.current.innerHTML);
+      setCopiedHtml(true);
+      setTimeout(() => setCopiedHtml(false), 2000);
+    } catch { setCopyNotice('Could not copy. Please try again.'); }
   };
 
   const copyRich = async () => {
@@ -1083,10 +1087,12 @@ export default function CodeHighlighter() {
     .map((l) => l.content)
     .join('\n');
 
-  const copyCommands = () => {
-    navigator.clipboard.writeText(commandText);
-    setCopiedCommands(true);
-    setTimeout(() => setCopiedCommands(false), 2000);
+  const copyCommands = async () => {
+    try {
+      await navigator.clipboard.writeText(commandText);
+      setCopiedCommands(true);
+      setTimeout(() => setCopiedCommands(false), 2000);
+    } catch { setCopyNotice('Could not copy. Please try again.'); }
   };
 
   const charCount = activeText.length;
@@ -1120,27 +1126,10 @@ export default function CodeHighlighter() {
           className="max-w-7xl mx-auto pb-12 space-y-4 sm:space-y-6"
         >
           {/* Header Section (Collapsible) */}
-          <div className="bg-white rounded-3xl p-4 sm:p-6 border border-slate-200/80 shadow-sm relative overflow-hidden transition-all">
-            <div className="absolute top-0 left-0 w-full h-1.5 bg-gradient-to-r from-indigo-500 via-purple-500 to-pink-500" />
+          <Card className="relative" padding="md" variant="accented">
 
-            <div className="flex items-center justify-between gap-4">
-              <div className="flex items-center gap-3">
-                <div className="p-2.5 bg-gradient-to-br from-indigo-500 to-purple-600 rounded-2xl text-white shadow-md shadow-indigo-200 shrink-0">
-                  <Terminal className="w-5 h-5 sm:w-6 sm:h-6" />
-                </div>
-                <div>
-                  <h1 className="text-xl sm:text-2xl font-extrabold text-slate-900 tracking-tight flex items-center gap-2">
-                    Code & Terminal Snapshot Studio
-                  </h1>
-                  {!headerCollapsed && (
-                    <p className="text-xs sm:text-sm text-slate-500 mt-0.5">
-                      Create resizable macOS code screenshots, terminal session mocks, and rich highlighted snippets.
-                    </p>
-                  )}
-                </div>
-              </div>
 
-              <div className="flex items-center gap-2 shrink-0">
+            <SectionHeader title="Code & Terminal Snapshot Studio" description={!headerCollapsed ? 'Create code screenshots, terminal session mocks, and highlighted snippets.' : undefined} icon={<Terminal />} actions={<div className="flex items-center gap-2 shrink-0">
                 {/* View Layout & Studio Switchers */}
                 <div className="flex items-center gap-1.5 bg-slate-100/80 p-1 rounded-2xl border border-slate-200/60">
                   <div className="flex items-center gap-1 border-r border-slate-200 pr-1.5">
@@ -1148,18 +1137,16 @@ export default function CodeHighlighter() {
                       { id: 'code', name: 'Code', Icon: Code },
                       { id: 'terminal', name: 'Terminal', Icon: Terminal },
                     ].map(({ id, name, Icon }) => (
-                      <button
+                      <Button variant="segment" size="xs"
                         key={id}
                         onClick={() => handleModeChange(id)}
-                        className={`flex items-center gap-1 px-2.5 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer ${
-                          mode === id
-                            ? 'bg-white text-indigo-600 shadow-sm'
-                            : 'text-slate-500 hover:text-slate-800'
-                        }`}
+                        aria-label={name}
+                        selected={mode === id}
+                        aria-pressed={mode === id}
                       >
                         <Icon className="w-3.5 h-3.5" />
                         <span className="hidden sm:inline">{name}</span>
-                      </button>
+                      </Button>
                     ))}
                   </div>
 
@@ -1169,40 +1156,36 @@ export default function CodeHighlighter() {
                       { id: 'stacked', name: 'Stacked', Icon: LayoutGrid, tooltip: 'Top input, wide bottom preview' },
                       { id: 'focus', name: 'Focus', Icon: Maximize2, tooltip: 'Full preview focus' },
                     ].map(({ id, name, Icon, tooltip }) => (
-                      <button
+                      <Button variant="segment" size="xs"
                         key={id}
                         onClick={() => handleViewModeChange(id)}
                         title={tooltip}
-                        className={`flex items-center gap-1 px-2 py-1.5 rounded-xl text-xs font-semibold transition-all cursor-pointer ${
-                          viewMode === id
-                            ? 'bg-white text-slate-900 shadow-sm'
-                            : 'text-slate-400 hover:text-slate-700'
-                        }`}
+                        selected={viewMode === id}
+                        aria-pressed={viewMode === id}
                       >
                         <Icon className="w-3.5 h-3.5" />
                         <span className="hidden md:inline">{name}</span>
-                      </button>
+                      </Button>
                     ))}
                   </div>
                 </div>
 
                 {/* Header Collapse Toggle Button */}
-                <button
+                <Button variant="ghost" size="icon"
                   onClick={toggleHeaderCollapsed}
                   title={headerCollapsed ? 'Expand Header' : 'Collapse Header'}
-                  className="p-2 text-slate-400 hover:text-indigo-600 hover:bg-slate-100 rounded-2xl transition-all cursor-pointer"
+                  aria-label={headerCollapsed ? 'Expand header' : 'Collapse header'}
                 >
                   {headerCollapsed ? <ChevronDown className="w-4 h-4" /> : <ChevronUp className="w-4 h-4" />}
-                </button>
-              </div>
-            </div>
-          </div>
+                </Button>
+              </div>} />
+          </Card>
 
           {/* Preset Customization Bar (Collapsible) */}
-          <div className="bg-white rounded-3xl p-5 border border-slate-200/80 shadow-sm space-y-4">
+          <Card padding="sm" className="space-y-4">
             <div className="flex items-center justify-between border-b border-slate-100 pb-3">
               <span className="text-xs font-bold text-slate-500 uppercase tracking-wider flex items-center gap-1.5">
-                <Sliders className="w-3.5 h-3.5 text-indigo-500" />
+                <Sliders className="w-3.5 h-3.5 text-lime-500" />
                 Snapshot & Style Controls
               </span>
 
@@ -1210,9 +1193,8 @@ export default function CodeHighlighter() {
                 <span className="text-xs text-slate-400 hidden sm:inline">
                   {controlsCollapsed ? 'Collapsed' : 'Auto-saved'}
                 </span>
-                <button
+                <Button variant="toolbar" size="xs"
                   onClick={toggleControlsCollapsed}
-                  className="flex items-center gap-1 px-2.5 py-1 text-xs font-semibold text-slate-600 hover:text-indigo-600 bg-slate-50 hover:bg-indigo-50 rounded-xl transition-all cursor-pointer"
                 >
                   {controlsCollapsed ? (
                     <>
@@ -1225,7 +1207,7 @@ export default function CodeHighlighter() {
                       <ChevronUp className="w-3.5 h-3.5" />
                     </>
                   )}
-                </button>
+                </Button>
               </div>
             </div>
 
@@ -1240,109 +1222,109 @@ export default function CodeHighlighter() {
                   {/* Language / Terminal Prompt Control */}
                   {isTerminal ? (
                     <div className="space-y-1.5">
-                      <label className="text-xs font-semibold text-slate-600 block flex justify-between">
+                      <Label >
                         <span>Prompt Style</span>
-                      </label>
+                      </Label>
                       <div className="relative">
-                        <input
+                        <Input
                           type="text"
                           value={prompt}
                           onChange={handlePromptChange}
                           placeholder="user@macbook ~ %"
-                          className="w-full h-10 px-3 bg-slate-50 border border-slate-200 rounded-xl text-slate-800 text-xs font-mono focus:outline-none focus:border-indigo-500 transition-colors"
+                          font="mono"
                           spellCheck={false}
                         />
                       </div>
                       {/* Quick Prompt Presets */}
                       <div className="flex flex-wrap gap-1 pt-1">
                         {PROMPT_PRESETS.slice(0, 3).map((p, idx) => (
-                          <button
+                          <Button variant="subtle" size="xs"
                             key={idx}
                             onClick={() => {
                               setPrompt(p);
                               CodeHighlighterStorage.set('prompt', p);
                             }}
-                            className="text-[10px] font-mono px-2 py-0.5 bg-slate-100 hover:bg-indigo-50 text-slate-600 hover:text-indigo-600 rounded-lg transition-colors cursor-pointer truncate max-w-[120px]"
+
                             title={`Use prompt: ${p}`}
                           >
                             {p}
-                          </button>
+                          </Button>
                         ))}
                       </div>
                     </div>
                   ) : (
-                    <div className="space-y-1.5">
-                      <label className="text-xs font-semibold text-slate-600 block">Language Syntax</label>
-                      <select
+                    <Field label={<>Language Syntax</>}>
+
+                      <Select
                         value={language}
                         onChange={(e) => handleLangChange(e.target.value)}
-                        className="w-full h-10 px-3 bg-slate-50 border border-slate-200 rounded-xl text-slate-800 text-xs font-medium focus:outline-none focus:border-indigo-500 transition-colors cursor-pointer"
+
                       >
                         {LANGUAGES.map((l) => (
                           <option key={l.id} value={l.id}>
                             {l.name}
                           </option>
                         ))}
-                      </select>
-                    </div>
+                      </Select>
+                    </Field>
                   )}
 
                   {/* Theme Selector */}
                   <div className="space-y-1.5">
-                    <label className="text-xs font-semibold text-slate-600 block">Theme Color</label>
+                    <Label >Theme Color</Label>
                     {isTerminal ? (
-                      <select
+                      <Select
                         value={terminalTheme}
                         onChange={(e) => {
                           setTerminalTheme(e.target.value);
                           CodeHighlighterStorage.set('terminalTheme', e.target.value);
                         }}
-                        className="w-full h-10 px-3 bg-slate-50 border border-slate-200 rounded-xl text-slate-800 text-xs font-medium focus:outline-none focus:border-indigo-500 transition-colors cursor-pointer"
+
                       >
                         {TERMINAL_THEMES.map((t) => (
                           <option key={t.id} value={t.id}>
                             {t.name}
                           </option>
                         ))}
-                      </select>
+                      </Select>
                     ) : (
-                      <select
+                      <Select
                         value={theme}
                         onChange={(e) => setTheme(e.target.value)}
-                        className="w-full h-10 px-3 bg-slate-50 border border-slate-200 rounded-xl text-slate-800 text-xs font-medium focus:outline-none focus:border-indigo-500 transition-colors cursor-pointer"
+
                       >
                         {THEMES.map((t) => (
                           <option key={t.id} value={t.id}>
                             {t.name}
                           </option>
                         ))}
-                      </select>
+                      </Select>
                     )}
                   </div>
 
                   {/* Window Frame Style */}
-                  <div className="space-y-1.5">
-                    <label className="text-xs font-semibold text-slate-600 block">Window Controls</label>
-                    <select
+                  <Field label={<>Window Controls</>}>
+
+                    <Select
                       value={windowStyle}
                       onChange={(e) => {
                         setWindowStyle(e.target.value);
                         CodeHighlighterStorage.set('windowStyle', e.target.value);
                       }}
-                      className="w-full h-10 px-3 bg-slate-50 border border-slate-200 rounded-xl text-slate-800 text-xs font-medium focus:outline-none focus:border-indigo-500 transition-colors cursor-pointer"
+
                     >
                       {WINDOW_STYLES.map((w) => (
                         <option key={w.id} value={w.id}>
                           {w.name}
                         </option>
                       ))}
-                    </select>
-                  </div>
+                    </Select>
+                  </Field>
 
                   {/* Window Title Override */}
-                  <div className="space-y-1.5">
-                    <label className="text-xs font-semibold text-slate-600 block">Window Title</label>
-                    <input
+                  <Field label={<>Window Title</>}>
+
+                    <Input
                       type="text"
                       value={windowTitle}
                       onChange={(e) => {
@@ -1350,9 +1332,9 @@ export default function CodeHighlighter() {
                         CodeHighlighterStorage.set('windowTitle', e.target.value);
                       }}
                       placeholder={displayTitle}
-                      className="w-full h-10 px-3 bg-slate-50 border border-slate-200 rounded-xl text-slate-800 text-xs font-mono focus:outline-none focus:border-indigo-500 transition-colors"
+                      font="mono"
                     />
-                  </div>
+                  </Field>
                 </div>
 
                 {/* Resizable Width Controls & Background Swatches */}
@@ -1363,79 +1345,69 @@ export default function CodeHighlighter() {
                       <span className="text-xs font-semibold text-slate-600 block">Background Gradient Swatches</span>
                       <div className="flex flex-wrap items-center gap-2">
                         {SNAPSHOT_BACKGROUNDS.map((bg) => (
-                          <button
+                          <Button variant="swatch"
                             key={bg.id}
                             onClick={() => {
                               setSnapshotBg(bg.id);
                               CodeHighlighterStorage.set('snapshotBg', bg.id);
                             }}
                             title={bg.name}
-                            className={`relative w-7 h-7 rounded-xl transition-all cursor-pointer ${
-                              bg.id === 'none'
-                                ? 'bg-slate-100 border border-dashed border-slate-400'
-                                : ''
-                            } ${
-                              snapshotBg === bg.id
-                                ? 'ring-2 ring-indigo-500 ring-offset-2 scale-110 shadow-sm'
-                                : 'hover:scale-105 opacity-80 hover:opacity-100'
-                            }`}
-                            style={bg.id !== 'none' ? { background: bg.preview } : {}}
+                            selected={snapshotBg === bg.id}
+                            aria-label={bg.name}
+                            aria-pressed={snapshotBg === bg.id}
+                            color={bg.id !== 'none' ? bg.preview : undefined}
                           >
                             {snapshotBg === bg.id && (
                               <Check className={`w-3.5 h-3.5 absolute inset-0 m-auto ${bg.id === 'white' || bg.id === 'none' ? 'text-slate-800' : 'text-white'}`} />
                             )}
-                          </button>
+                          </Button>
                         ))}
                       </div>
                     </div>
 
                     {/* Frame Width Presets & Slider */}
                     <div className="space-y-1.5">
-                      <div className="flex items-center justify-between gap-3">
+                      <Toolbar align="between">
                         <span className="text-xs font-semibold text-slate-600 flex items-center gap-1.5">
-                          <MoveHorizontal className="w-3.5 h-3.5 text-indigo-500" />
+                          <MoveHorizontal className="w-3.5 h-3.5 text-lime-500" />
                           Frame Width:
-                          <span className="font-mono text-indigo-600 font-bold">
+                          <span className="font-mono text-lime-600 font-bold">
                             {windowWidth === 'auto' ? 'Auto (100%)' : `${windowWidth}px`}
                           </span>
                         </span>
                         {windowWidth !== 'auto' && (
-                          <button
+                          <Button variant="ghost" size="xs"
                             onClick={() => {
                               setWindowWidth('auto');
                               CodeHighlighterStorage.set('windowWidth', 'auto');
                             }}
-                            className="text-[10px] text-slate-400 hover:text-indigo-600 underline cursor-pointer"
-                          >
+                              >
                             Reset Auto Width
-                          </button>
+                          </Button>
                         )}
-                      </div>
+                      </Toolbar>
 
                       <div className="flex flex-wrap items-center gap-3">
                         {/* Width Preset Buttons */}
-                        <div className="flex bg-slate-100 p-0.5 rounded-xl border border-slate-200">
+                        <SegmentGroup>
                           {WIDTH_PRESETS.map((w) => (
-                            <button
+                            <Button variant="segment" size="xs"
                               key={w.id}
                               onClick={() => {
                                 const val = String(w.width);
                                 setWindowWidth(val);
                                 CodeHighlighterStorage.set('windowWidth', val);
                               }}
-                              className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold transition-all cursor-pointer ${
-                                (windowWidth === 'auto' && w.id === 'auto') || windowWidth === String(w.width)
-                                  ? 'bg-white text-indigo-600 shadow-xs'
-                                  : 'text-slate-500 hover:text-slate-800'
-                              }`}
+                              selected={(windowWidth === 'auto' && w.id === 'auto') || windowWidth === String(w.width)}
+                              aria-pressed={(windowWidth === 'auto' && w.id === 'auto') || windowWidth === String(w.width)}
                             >
                               {w.name}
-                            </button>
+                            </Button>
                           ))}
-                        </div>
+                        </SegmentGroup>
 
                         {/* Custom Width Slider */}
-                        <input
+                        <Input
                           type="range"
                           min="360"
                           max="1000"
@@ -1446,7 +1418,7 @@ export default function CodeHighlighter() {
                             setWindowWidth(val);
                             CodeHighlighterStorage.set('windowWidth', val);
                           }}
-                          className="w-32 accent-indigo-600 cursor-pointer h-1.5 bg-slate-200 rounded-lg appearance-none"
+
                         />
                       </div>
                     </div>
@@ -1457,58 +1429,53 @@ export default function CodeHighlighter() {
                     <div className="flex flex-wrap items-center gap-4">
                       <div className="space-y-1">
                         <span className="text-[11px] font-semibold text-slate-500 block">Padding</span>
-                        <div className="flex bg-slate-100 p-0.5 rounded-xl border border-slate-200">
+                        <SegmentGroup>
                           {PADDING_OPTIONS.map((p) => (
-                            <button
+                            <Button variant="segment" size="xs"
                               key={p.id}
                               onClick={() => {
                                 setPaddingSize(p.id);
                                 CodeHighlighterStorage.set('paddingSize', p.id);
                               }}
-                              className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold transition-all cursor-pointer ${
-                                paddingSize === p.id ? 'bg-white text-indigo-600 shadow-xs' : 'text-slate-500 hover:text-slate-800'
-                              }`}
+                              selected={paddingSize === p.id}
+                              aria-pressed={paddingSize === p.id}
                             >
                               {p.name}
-                            </button>
+                            </Button>
                           ))}
-                        </div>
+                        </SegmentGroup>
                       </div>
 
                       <div className="space-y-1">
                         <span className="text-[11px] font-semibold text-slate-500 block">Font Size</span>
-                        <div className="flex bg-slate-100 p-0.5 rounded-xl border border-slate-200">
+                        <SegmentGroup>
                           {FONT_SIZES.map((f) => (
-                            <button
+                            <Button variant="segment" size="xs"
                               key={f.id}
                               onClick={() => {
                                 setFontSize(f.id);
                                 CodeHighlighterStorage.set('fontSize', f.id);
                               }}
-                              className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold transition-all cursor-pointer ${
-                                fontSize === f.id ? 'bg-white text-indigo-600 shadow-xs' : 'text-slate-500 hover:text-slate-800'
-                              }`}
+                              selected={fontSize === f.id}
+                              aria-pressed={fontSize === f.id}
                             >
                               {f.id.toUpperCase()}
-                            </button>
+                            </Button>
                           ))}
-                        </div>
+                        </SegmentGroup>
                       </div>
 
                       {!isTerminal && (
                         <div className="space-y-1">
                           <span className="text-[11px] font-semibold text-slate-500 block">Line Numbers</span>
-                          <button
+                          <Button variant="segment" size="xs"
                             onClick={toggleLineNumbers}
-                            className={`px-3 py-1.5 rounded-xl text-xs font-semibold border transition-all cursor-pointer flex items-center gap-1.5 ${
-                              showLineNumbers
-                                ? 'bg-indigo-50 border-indigo-200 text-indigo-700'
-                                : 'bg-slate-50 border-slate-200 text-slate-500'
-                            }`}
+                            selected={showLineNumbers}
+                            aria-pressed={showLineNumbers}
                           >
                             <Hash className="w-3.5 h-3.5" />
                             {showLineNumbers ? 'On' : 'Off'}
-                          </button>
+                          </Button>
                         </div>
                       )}
                     </div>
@@ -1516,7 +1483,7 @@ export default function CodeHighlighter() {
                 </div>
               </motion.div>
             )}
-          </div>
+          </Card>
 
           {/* Main Grid View */}
           <div className={
@@ -1529,44 +1496,42 @@ export default function CodeHighlighter() {
             {/* Input Panel (Hidden in Focus Mode) */}
             {viewMode !== 'focus' && (
               <div className={viewMode === 'stacked' ? 'w-full' : 'lg:col-span-5 space-y-6'}>
-                <div className="bg-white rounded-3xl border border-slate-200 p-6 shadow-sm space-y-4">
+                <Card className="space-y-4" padding="md">
                   {/* Input Toolbar */}
                   <div className="flex items-center justify-between pb-3 border-b border-slate-100">
                     <div className="flex items-center gap-2">
-                      <FileCode className="w-4 h-4 text-indigo-600" />
+                      <FileCode className="w-4 h-4 text-lime-600" />
                       <span className="text-xs font-bold text-slate-800 uppercase tracking-wider">
                         {isTerminal ? 'Terminal Session Transcript' : 'Source Code Editor'}
                       </span>
                     </div>
 
                     <div className="flex items-center gap-1.5">
-                      <button
+                      <Button variant="toolbar" size="xs"
                         onClick={handlePaste}
                         title="Paste from clipboard"
-                        className="px-2.5 py-1.5 text-xs font-semibold text-slate-600 hover:text-indigo-600 bg-slate-50 hover:bg-indigo-50 border border-slate-200 rounded-xl transition-all flex items-center gap-1 cursor-pointer"
                       >
                         {pastedCode ? <Check className="w-3.5 h-3.5 text-emerald-500" /> : <Clipboard className="w-3.5 h-3.5" />}
                         {pastedCode ? 'Pasted!' : 'Paste'}
-                      </button>
+                      </Button>
 
                       {!isTerminal && (
-                        <button
+                        <Button variant="toolbar" size="xs"
                           onClick={handleFormatCode}
                           title="Format indents & clean spaces"
-                          className="px-2.5 py-1.5 text-xs font-semibold text-slate-600 hover:text-indigo-600 bg-slate-50 hover:bg-indigo-50 border border-slate-200 rounded-xl transition-all flex items-center gap-1 cursor-pointer"
                         >
                           {formatted ? <Check className="w-3.5 h-3.5 text-emerald-500" /> : <Wand2 className="w-3.5 h-3.5" />}
                           Format
-                        </button>
+                        </Button>
                       )}
 
-                      <button
+                      <Button variant="danger" size="icon"
                         onClick={handleClear}
                         title="Clear content"
-                        className="p-1.5 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-xl transition-all cursor-pointer"
+                        aria-label="Clear content"
                       >
                         <Trash2 className="w-4 h-4" />
-                      </button>
+                      </Button>
                     </div>
                   </div>
 
@@ -1575,17 +1540,17 @@ export default function CodeHighlighter() {
                     <span className="text-[11px] font-semibold text-slate-400">Sample Snippets:</span>
                     {isTerminal ? (
                       <>
-                        <button onClick={() => loadSample('build')} className="text-xs px-2.5 py-1 bg-slate-100 hover:bg-indigo-50 text-slate-700 hover:text-indigo-600 rounded-xl transition-colors cursor-pointer">Build & Deploy</button>
-                        <button onClick={() => loadSample('docker')} className="text-xs px-2.5 py-1 bg-slate-100 hover:bg-indigo-50 text-slate-700 hover:text-indigo-600 rounded-xl transition-colors cursor-pointer">Docker Run</button>
-                        <button onClick={() => loadSample('git')} className="text-xs px-2.5 py-1 bg-slate-100 hover:bg-indigo-50 text-slate-700 hover:text-indigo-600 rounded-xl transition-colors cursor-pointer">Git Flow</button>
+                        <Button variant="subtle" size="xs" onClick={() => loadSample('build')}>Build & Deploy</Button>
+                        <Button variant="subtle" size="xs" onClick={() => loadSample('docker')}>Docker Run</Button>
+                        <Button variant="subtle" size="xs" onClick={() => loadSample('git')}>Git Flow</Button>
                       </>
                     ) : (
                       <>
-                        <button onClick={() => loadSample('javascript')} className="text-xs px-2.5 py-1 bg-slate-100 hover:bg-indigo-50 text-slate-700 hover:text-indigo-600 rounded-xl transition-colors cursor-pointer">JS Fetch</button>
-                        <button onClick={() => loadSample('typescript')} className="text-xs px-2.5 py-1 bg-slate-100 hover:bg-indigo-50 text-slate-700 hover:text-indigo-600 rounded-xl transition-colors cursor-pointer">TS Interface</button>
-                        <button onClick={() => loadSample('python')} className="text-xs px-2.5 py-1 bg-slate-100 hover:bg-indigo-50 text-slate-700 hover:text-indigo-600 rounded-xl transition-colors cursor-pointer">Python API</button>
-                        <button onClick={() => loadSample('sql')} className="text-xs px-2.5 py-1 bg-slate-100 hover:bg-indigo-50 text-slate-700 hover:text-indigo-600 rounded-xl transition-colors cursor-pointer">SQL Query</button>
-                        <button onClick={() => loadSample('bash')} className="text-xs px-2.5 py-1 bg-slate-100 hover:bg-indigo-50 text-slate-700 hover:text-indigo-600 rounded-xl transition-colors cursor-pointer">Shell Script</button>
+                        <Button variant="subtle" size="xs" onClick={() => loadSample('javascript')}>JS Fetch</Button>
+                        <Button variant="subtle" size="xs" onClick={() => loadSample('typescript')}>TS Interface</Button>
+                        <Button variant="subtle" size="xs" onClick={() => loadSample('python')}>Python API</Button>
+                        <Button variant="subtle" size="xs" onClick={() => loadSample('sql')}>SQL Query</Button>
+                        <Button variant="subtle" size="xs" onClick={() => loadSample('bash')}>Shell Script</Button>
                       </>
                     )}
                   </div>
@@ -1598,18 +1563,17 @@ export default function CodeHighlighter() {
                       </span>
                       <div className="flex flex-wrap gap-1.5">
                         {TERMINAL_LINE_TYPES.map(({ id, name, prefix, Icon, tooltip }) => (
-                          <button
+                          <Button variant="toolbar" size="xs"
                             key={id}
                             onClick={() => applyLineFormat(prefix)}
                             title={tooltip}
-                            className="flex items-center gap-1 px-2.5 py-1.5 rounded-xl text-xs font-semibold bg-white border border-slate-200 text-slate-700 hover:border-indigo-300 hover:text-indigo-600 hover:bg-indigo-50/50 transition-all cursor-pointer"
-                          >
+                              >
                             <Icon className="w-3.5 h-3.5" />
                             {name}
                             <span className="font-mono text-[10px] text-slate-400">
                               {prefix.trim() || '—'}
                             </span>
-                          </button>
+                          </Button>
                         ))}
                       </div>
                     </div>
@@ -1617,13 +1581,13 @@ export default function CodeHighlighter() {
 
                   {/* Textarea Editor */}
                   <div className="relative">
-                    <textarea
+                    <Textarea
                       ref={textareaRef}
                       value={activeText}
                       onChange={isTerminal ? handleTerminalChange : handleCodeChange}
                       onKeyDown={handleKeyDown}
                       placeholder={isTerminal ? '$ npm run build\nbuild completed in 2.4s' : 'Paste or type code here...'}
-                      className="w-full min-h-[360px] p-4 font-mono text-xs sm:text-sm bg-slate-50 border border-slate-200 rounded-2xl outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/10 transition-all resize-y text-slate-800 leading-relaxed"
+                      font="mono" size="editor"
                       spellCheck={false}
                     />
                   </div>
@@ -1634,7 +1598,7 @@ export default function CodeHighlighter() {
                     <span>{wordCount} words</span>
                     <span>{charCount} characters</span>
                   </div>
-                </div>
+                </Card>
               </div>
             )}
 
@@ -1646,25 +1610,24 @@ export default function CodeHighlighter() {
                   ? 'w-full max-w-5xl mx-auto'
                   : 'lg:col-span-7 space-y-6'
             }>
-              <div className="bg-white rounded-3xl border border-slate-200 p-6 shadow-sm flex flex-col h-full space-y-6">
-                <div className="flex items-center justify-between">
+              <Card className="flex flex-col h-full space-y-6" padding="md">
+                <Toolbar align="between">
                   <div className="flex items-center gap-2">
-                    <Eye className="w-4 h-4 text-indigo-600" />
-                    <h3 className="text-xs font-bold text-slate-800 uppercase tracking-wider">
+                    <Eye className="w-4 h-4 text-lime-600" />
+                    <Text as="h3" variant="label" >
                       Live Preview & Resizable Canvas
-                    </h3>
+                    </Text>
                   </div>
 
                   {viewMode === 'focus' && (
-                    <button
+                    <Button variant="toolbar" size="xs"
                       onClick={() => handleViewModeChange('split')}
-                      className="text-xs px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl font-semibold transition-all cursor-pointer flex items-center gap-1.5"
                     >
                       <Minimize2 className="w-3.5 h-3.5" />
                       Exit Focus View
-                    </button>
+                    </Button>
                   )}
-                </div>
+                </Toolbar>
 
                 {/* Captured Canvas Snapshot Area */}
                 <div
@@ -1694,7 +1657,7 @@ export default function CodeHighlighter() {
                             {windowStyle === 'macos' && (
                               <div className="flex gap-2 shrink-0">
                                 <span className="w-3 h-3 rounded-full bg-rose-500 inline-block shadow-inner" />
-                                <span className="w-3 h-3 rounded-full bg-amber-500 inline-block shadow-inner" />
+                                <span className="w-3 h-3 rounded-full bg-lime-500 inline-block shadow-inner" />
                                 <span className="w-3 h-3 rounded-full bg-emerald-500 inline-block shadow-inner" />
                               </div>
                             )}
@@ -1779,10 +1742,10 @@ export default function CodeHighlighter() {
                           onTouchStart={(e) => {
                             setIsResizing(true);
                           }}
-                          className="absolute right-0 top-0 bottom-0 w-4 cursor-ew-resize flex items-center justify-center hover:bg-indigo-500/20 group transition-colors select-none touch-none"
+                          className="absolute right-0 top-0 bottom-0 w-4 cursor-ew-resize flex items-center justify-center hover:bg-lime-500/20 group transition-colors select-none touch-none"
                           title="Drag to resize screenshot width"
                         >
-                          <GripVertical className="w-3.5 h-3.5 text-slate-400 group-hover:text-indigo-500 transition-colors" />
+                          <GripVertical className="w-3.5 h-3.5 text-slate-400 group-hover:text-lime-500 transition-colors" />
                         </div>
                       </div>
                     ) : (
@@ -1800,7 +1763,7 @@ export default function CodeHighlighter() {
                             {windowStyle === 'macos' && (
                               <div className="flex gap-2 shrink-0">
                                 <span className="w-3 h-3 rounded-full bg-rose-500 inline-block shadow-inner" />
-                                <span className="w-3 h-3 rounded-full bg-amber-500 inline-block shadow-inner" />
+                                <span className="w-3 h-3 rounded-full bg-lime-500 inline-block shadow-inner" />
                                 <span className="w-3 h-3 rounded-full bg-emerald-500 inline-block shadow-inner" />
                               </div>
                             )}
@@ -1858,10 +1821,10 @@ export default function CodeHighlighter() {
                           onTouchStart={(e) => {
                             setIsResizing(true);
                           }}
-                          className="absolute right-0 top-0 bottom-0 w-4 cursor-ew-resize flex items-center justify-center hover:bg-indigo-500/20 group transition-colors select-none touch-none"
+                          className="absolute right-0 top-0 bottom-0 w-4 cursor-ew-resize flex items-center justify-center hover:bg-lime-500/20 group transition-colors select-none touch-none"
                           title="Drag to resize screenshot width"
                         >
-                          <GripVertical className="w-3.5 h-3.5 text-slate-400 group-hover:text-indigo-500 transition-colors" />
+                          <GripVertical className="w-3.5 h-3.5 text-slate-400 group-hover:text-lime-500 transition-colors" />
                         </div>
                       </div>
                     )}
@@ -1870,15 +1833,10 @@ export default function CodeHighlighter() {
 
                 {/* Primary Export & Action Toolbar */}
                 <div className="space-y-3 pt-2">
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                    <button
+                  <Grid columns={2} gap="md">
+                    <Button variant="primary"
                       onClick={downloadSnapshot}
                       disabled={exporting}
-                      className={`flex items-center justify-center gap-2 py-3.5 px-4 rounded-2xl text-sm font-bold shadow-md transition-all ${
-                        exporting
-                          ? 'bg-slate-100 text-slate-400 border border-slate-200 cursor-not-allowed'
-                          : 'bg-gradient-to-r from-indigo-600 via-purple-600 to-pink-600 hover:from-indigo-700 hover:to-pink-700 text-white cursor-pointer hover:shadow-indigo-200'
-                      }`}
                     >
                       {exporting ? (
                         <>
@@ -1891,88 +1849,64 @@ export default function CodeHighlighter() {
                           Download Snapshot (PNG)
                         </>
                       )}
-                    </button>
+                    </Button>
 
-                    <button
+                    <Button variant="secondary" selected={copiedImage}
                       onClick={copyImage}
                       disabled={copyingImage || exporting}
-                      className={`flex items-center justify-center gap-2 py-3.5 px-4 rounded-2xl text-sm font-bold border transition-all ${
-                        copiedImage
-                          ? 'bg-emerald-50 text-emerald-600 border-emerald-200 shadow-xs'
-                          : 'bg-white text-slate-700 border-slate-200 hover:border-indigo-300 hover:text-indigo-600 hover:bg-slate-50 cursor-pointer'
-                      }`}
                     >
                       <ImageBtnIcon className={`w-4 h-4 ${copyingImage ? 'animate-spin' : ''}`} />
                       {imageBtnLabel}
-                    </button>
-                  </div>
+                    </Button>
+                  </Grid>
 
                   {copyNotice && (
                     <motion.div
                       initial={{ opacity: 0, y: -4 }}
                       animate={{ opacity: 1, y: 0 }}
-                      className="p-2.5 text-xs rounded-xl bg-amber-50 text-amber-800 border border-amber-200 text-center font-medium"
+                      role="status"
+                      className="p-2.5 text-xs rounded-xl bg-lime-50 text-lime-800 border border-lime-200 text-center font-medium"
                     >
                       {copyNotice}
                     </motion.div>
                   )}
 
                   {isTerminal && (
-                    <button
+                    <Button variant="secondary" selected={copiedCommands}
                       onClick={copyCommands}
                       disabled={!commandText}
                       title="Copy only executable commands, excluding prompts and output"
-                      className={`w-full flex items-center justify-center gap-2 py-3 px-4 rounded-2xl text-xs font-bold border transition-all ${
-                        copiedCommands
-                          ? 'bg-emerald-50 text-emerald-600 border-emerald-200'
-                          : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-indigo-50 hover:text-indigo-600 hover:border-indigo-200 cursor-pointer'
-                      }`}
                     >
                       {copiedCommands ? <Check className="w-4 h-4" /> : <Terminal className="w-4 h-4" />}
                       {copiedCommands ? 'Commands Copied!' : 'Copy Commands Only'}
-                    </button>
+                    </Button>
                   )}
 
                   {/* Secondary Export Formats Matrix */}
                   <div className="grid grid-cols-3 gap-2 pt-1">
-                    <button
+                    <Button variant="secondary" selected={copiedRaw}
                       onClick={copyRaw}
-                      className={`flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-xl text-xs font-semibold border transition-all cursor-pointer ${
-                        copiedRaw
-                          ? 'bg-emerald-50 text-emerald-600 border-emerald-200'
-                          : 'bg-white text-slate-600 border-slate-200 hover:border-indigo-300 hover:text-indigo-600 hover:bg-slate-50'
-                      }`}
                     >
                       {copiedRaw ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
-                      Raw Code
-                    </button>
+                      {copiedRaw ? 'Copied' : 'Copy raw'}
+                    </Button>
 
-                    <button
+                    <Button variant="secondary" selected={copiedHtml}
                       onClick={copyHtml}
-                      className={`flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-xl text-xs font-semibold border transition-all cursor-pointer ${
-                        copiedHtml
-                          ? 'bg-emerald-50 text-emerald-600 border-emerald-200'
-                          : 'bg-white text-slate-600 border-slate-200 hover:border-indigo-300 hover:text-indigo-600 hover:bg-slate-50'
-                      }`}
                     >
                       {copiedHtml ? <Check className="w-3.5 h-3.5" /> : <Code className="w-3.5 h-3.5" />}
-                      HTML Code
-                    </button>
+                      {copiedHtml ? 'Copied' : 'Copy HTML'}
+                    </Button>
 
-                    <button
+                    <Button variant="secondary" selected={copiedRich}
                       onClick={copyRich}
-                      className={`flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-xl text-xs font-semibold border transition-all cursor-pointer ${
-                        copiedRich
-                          ? 'bg-emerald-50 text-emerald-600 border-emerald-200'
-                          : 'bg-white text-slate-600 border-slate-200 hover:border-indigo-300 hover:text-indigo-600 hover:bg-slate-50'
-                      }`}
                     >
                       {copiedRich ? <ClipboardCheck className="w-3.5 h-3.5" /> : <Sparkles className="w-3.5 h-3.5" />}
-                      Rich Text
-                    </button>
+                      {copiedRich ? 'Copied' : 'Copy rich text'}
+                    </Button>
                   </div>
                 </div>
-              </div>
+              </Card>
             </div>
           </div>
         </motion.div>

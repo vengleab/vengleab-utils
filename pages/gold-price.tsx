@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useCallback, useMemo, useRef } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import Layout from "../components/Layout";
+import { PageHeader, Input, Select, Button, Card, Text, Label, Panel, Field } from '../components/ui';
 import PageContext from "../contexts/page";
 import { PAGE } from "../constants/PageURL";
 import {
@@ -303,7 +304,7 @@ function TrendChart({
   ];
 
   return (
-    <div className="w-full rounded-2xl bg-white border border-slate-200 shadow-sm p-4 sm:p-5 overflow-hidden">
+    <Card padding="sm" className="w-full overflow-hidden">
       {/* ── All Prices Live/Hover Inspector Bar ───────────────────── */}
       <div
         className={`mb-4 p-3 sm:p-4 rounded-xl border transition-colors ${
@@ -330,14 +331,13 @@ function TrendChart({
               {formatChartDate(activePt.time, days)}
             </span>
             {isHovering && (
-              <button
+              <Button variant="subtle" size="xs"
                 type="button"
                 onClick={handleReset}
-                className="text-[10px] text-amber-800 bg-amber-100 hover:bg-amber-200 px-1.5 py-0.5 rounded font-medium transition-colors cursor-pointer"
                 title="Reset inspection"
               >
                 Reset
-              </button>
+              </Button>
             )}
           </div>
 
@@ -723,7 +723,7 @@ function TrendChart({
           </div>
         )}
       </div>
-    </div>
+    </Card>
   );
 }
 
@@ -928,23 +928,7 @@ export default function GoldPricePage() {
         keywords="gold price, gold tracker, XAU, PAXG, damleung, chi, hun, cambodia gold, karat, gold converter"
       >
         <motion.div initial={{ opacity: 0, y: -10 }} animate={{ opacity: 1, y: 0 }}>
-          {/* ── Header ─────────────────────────────────────────────────── */}
-          <div className="mb-6 lg:mb-8">
-            <h1 className="text-2xl sm:text-3xl font-bold text-slate-900 tracking-tight flex items-center gap-3">
-              <span className="inline-flex items-center justify-center w-10 h-10 rounded-xl bg-gradient-to-br from-yellow-400 to-amber-500 shadow-lg shadow-amber-500/20">
-                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="white" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="w-5 h-5">
-                  <circle cx="8" cy="8" r="6" />
-                  <path d="M18.09 10.37A6 6 0 1 1 10.34 18" />
-                  <path d="M7 6h1v4" />
-                  <path d="m16.71 13.88.7.71-2.82 2.82" />
-                </svg>
-              </span>
-              Gold Price Tracker
-            </h1>
-            <p className="mt-2 text-sm sm:text-base text-slate-500">
-              Real-time gold spot price via PAXG · Conversion across international & Cambodian units
-            </p>
-          </div>
+          <PageHeader title="Gold Price Tracker" description="Follow the gold spot price and convert between international and Cambodian units." />
 
           {/* ── Live Price Banner ───────────────────────────────────────── */}
           <div className={`bg-white rounded-2xl shadow-sm border p-5 sm:p-6 relative overflow-hidden mb-6 transition-all ${
@@ -959,7 +943,7 @@ export default function GoldPricePage() {
             <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
               <div className="flex-1 min-w-0">
                 <div className="flex items-center gap-2 mb-1 flex-wrap">
-                  <span className="text-xs font-semibold uppercase tracking-wider text-slate-400">
+                  <span className="text-xs font-semibold uppercase tracking-wider text-slate-500">
                     {isInspecting ? "Point-in-Time Gold Price (XAU/USD)" : "Gold Spot Price (XAU/USD)"}
                   </span>
                   {isInspecting ? (
@@ -978,7 +962,7 @@ export default function GoldPricePage() {
                       <span className="text-3xl sm:text-4xl font-bold text-slate-900 tabular-nums tracking-tight">
                         ${activeSpotPricePerOz.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                       </span>
-                      <span className="text-sm text-slate-400 font-medium">/oz t</span>
+                      <span className="text-sm text-slate-500 font-medium">/oz t</span>
                       {currency === "KHR" && (
                         <span className="text-sm font-semibold text-amber-700 ml-1">
                           (≈ ៛{Math.round(activeSpotPricePerOz * KHR_RATE).toLocaleString()})
@@ -986,7 +970,7 @@ export default function GoldPricePage() {
                       )}
                     </>
                   ) : (
-                    <span className="text-3xl font-bold text-slate-300">—</span>
+                    <span className="text-sm text-slate-600" role="status">{loading ? "Loading the latest price…" : "Price unavailable. Try refreshing."}</span>
                   )}
 
                   {isInspecting ? (
@@ -1035,16 +1019,15 @@ export default function GoldPricePage() {
                     <span className="text-slate-500 font-normal">
                       Range: {DATE_RANGES[chartRangeIdx].label} ({DATE_RANGES[chartRangeIdx].days}d)
                     </span>
-                    <button
+                    <Button variant="subtle" size="xs"
                       type="button"
                       onClick={handleResetInspection}
-                      className="ml-2 text-[11px] text-amber-800 bg-amber-100 hover:bg-amber-200 px-2 py-0.5 rounded-md font-semibold transition-colors border border-amber-300 cursor-pointer"
                     >
                       Reset to Live
-                    </button>
+                    </Button>
                   </div>
                 ) : lastUpdated ? (
-                  <div className="flex items-center gap-1.5 mt-2 text-xs text-slate-400">
+                  <div className="flex items-center gap-1.5 mt-2 text-xs text-slate-500">
                     <Clock className="w-3 h-3" />
                     Updated {relativeTime(lastUpdated)}
                     <span className="text-slate-300">·</span>
@@ -1053,17 +1036,17 @@ export default function GoldPricePage() {
                 ) : null}
               </div>
 
-              <button
+              <Button
                 onClick={() => {
                   fetchPrice(true);
                   fetchChart(true);
                 }}
                 disabled={loading}
-                className="inline-flex items-center gap-2 px-4 py-2.5 bg-slate-900 text-white text-sm font-medium rounded-xl hover:bg-slate-800 transition-all active:scale-95 disabled:opacity-50 shadow-sm self-start sm:self-center cursor-pointer"
+
               >
                 <RefreshCw className={`w-4 h-4 ${loading ? "animate-spin" : ""}`} />
                 Refresh
-              </button>
+              </Button>
             </div>
 
             {/* Error */}
@@ -1077,7 +1060,7 @@ export default function GoldPricePage() {
                 >
                   <AlertCircle className="w-4 h-4 shrink-0" />
                   <span>
-                    Failed to fetch live price ({error}). Showing last known value.
+                    Failed to fetch live price ({error}). {activeSpotPricePerOz != null ? "Showing the last known value." : "Try refreshing to load a price."}
                   </span>
                 </motion.div>
               )}
@@ -1085,33 +1068,29 @@ export default function GoldPricePage() {
           </div>
 
           {/* ── Price Per Unit (with purity & currency controls) ───────── */}
-          <div className="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 sm:p-6 mb-6 relative overflow-visible">
-            <div className="absolute top-0 left-0 w-full h-1 rounded-t-2xl bg-gradient-to-r from-amber-400 to-yellow-400" />
-            <h2 className="text-sm font-semibold text-slate-800 mb-4 flex items-center gap-2 flex-wrap">
-              <ArrowUpDown className="w-4 h-4 text-amber-500" />
-              <span>Price Per Unit</span>
-              {isInspecting && (
+          <Panel className="mb-6 relative overflow-visible" padding="md" variant="accented" title={<><ArrowUpDown className="w-4 h-4 text-amber-500" /><span>Price Per Unit</span>{isInspecting && (
                 <span className="text-xs font-semibold text-amber-800 bg-amber-100/90 border border-amber-300 px-2 py-0.5 rounded-md flex items-center gap-1.5 shadow-2xs">
                   <span className="w-1.5 h-1.5 rounded-full bg-amber-500 animate-pulse" />
                   Point in time: {hoveredPoint.formattedTime}
                 </span>
-              )}
-              <span className="ml-auto text-xs font-normal text-slate-400 bg-slate-100 px-2 py-0.5 rounded-full">
+              )}<span className="ml-auto text-xs font-normal text-slate-500 bg-slate-100 px-2 py-0.5 rounded-full">
                 {karat.label} ({karat.purity === 1 ? "100%" : `${(karat.purity * 100).toFixed(1)}%`})
-              </span>
-            </h2>
+              </span></>}>
+
+
 
             {/* Controls: purity / karat + currency */}
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-5">
               {/* Karat Picker */}
               <div className="relative overflow-visible">
-                <label className="text-xs font-semibold text-slate-500 uppercase tracking-wider mb-2 block">
+                <Label >
                   Purity / Karat
-                </label>
+                </Label>
                 <div className="relative">
-                  <button
+                  <Button variant="option"
                     onClick={() => setKaratOpen(!karatOpen)}
-                    className="w-full flex items-center justify-between px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl text-sm font-medium text-slate-900 hover:bg-slate-100 transition-colors"
+                    aria-expanded={karatOpen}
+                    fullWidth align="between"
                   >
                     <div className="flex items-center gap-3">
                       <span className="inline-flex items-center justify-center w-8 h-8 rounded-lg bg-gradient-to-br from-yellow-300 to-amber-500 text-white text-xs font-bold shadow-sm">
@@ -1119,13 +1098,13 @@ export default function GoldPricePage() {
                       </span>
                       <div className="text-left">
                         <div className="font-semibold">{karat.label}</div>
-                        <div className="text-xs text-slate-400">{karat.desc} · {karat.purity === 1 ? "100%" : `${(karat.purity * 100).toFixed(1)}%`}</div>
+                        <div className="text-xs text-slate-500">{karat.desc} · {karat.purity === 1 ? "100%" : `${(karat.purity * 100).toFixed(1)}%`}</div>
                       </div>
                     </div>
                     <ChevronDown
-                      className={`w-4 h-4 text-slate-400 transition-transform ${karatOpen ? "rotate-180" : ""}`}
+                      className={`w-4 h-4 text-slate-500 transition-transform ${karatOpen ? "rotate-180" : ""}`}
                     />
-                  </button>
+                  </Button>
 
                   <AnimatePresence>
                     {karatOpen && (
@@ -1137,29 +1116,27 @@ export default function GoldPricePage() {
                         className="absolute top-full left-0 right-0 z-50 mt-2 bg-white border border-slate-200 rounded-xl shadow-xl overflow-hidden"
                       >
                         {KARATS.map((k, i) => (
-                          <button
+                          <Button variant="option"
                             key={k.label}
                             onClick={() => {
                               setSelectedKarat(i);
                               setKaratOpen(false);
                             }}
-                            className={`w-full flex items-center gap-3 px-4 py-3 text-sm transition-colors ${
-                              i === selectedKarat
-                                ? "bg-amber-50 text-amber-900"
-                                : "hover:bg-slate-50 text-slate-700"
-                            }`}
+                            selected={i === selectedKarat}
+                            aria-pressed={i === selectedKarat}
+                            fullWidth align="start"
                           >
                             <span className="inline-flex items-center justify-center w-7 h-7 rounded-md bg-gradient-to-br from-yellow-300 to-amber-500 text-white text-[10px] font-bold">
                               {k.label}
                             </span>
                             <div className="text-left">
                               <div className="font-medium">{k.label}</div>
-                              <div className="text-xs text-slate-400">{k.desc}</div>
+                              <div className="text-xs text-slate-500">{k.desc}</div>
                             </div>
-                            <span className="ml-auto text-xs font-mono text-slate-400">
+                            <span className="ml-auto text-xs font-mono text-slate-500">
                               {k.purity === 1 ? "100%" : `${(k.purity * 100).toFixed(1)}%`}
                             </span>
-                          </button>
+                          </Button>
                         ))}
                       </motion.div>
                     )}
@@ -1169,33 +1146,31 @@ export default function GoldPricePage() {
 
               {/* Currency Toggle */}
               <div>
-                <label className="text-xs font-semibold text-slate-500 uppercase tracking-wider mb-2 block">
+                <Label >
                   Display Currency
-                </label>
+                </Label>
                 <div className="flex gap-2">
                   {[
                     { key: "USD", label: "USD", symbol: "$", flag: "🇺🇸" },
                     { key: "KHR", label: "KHR", symbol: "៛", flag: "🇰🇭" },
                   ].map((c) => (
-                    <button
+                    <Button variant="segment"
                       key={c.key}
                       onClick={() => setCurrency(c.key)}
-                      className={`flex-1 flex items-center justify-center gap-2 px-4 py-3 rounded-xl text-sm font-medium transition-all ${
-                        currency === c.key
-                          ? "bg-slate-900 text-white shadow-md"
-                          : "bg-slate-50 border border-slate-200 text-slate-600 hover:bg-slate-100"
-                      }`}
+                      selected={currency === c.key}
+                      aria-pressed={currency === c.key}
+                      grow
                     >
                       <span className="text-base">{c.flag}</span>
                       <span>{c.label}</span>
                       <span className="text-xs opacity-60">{c.symbol}</span>
-                    </button>
+                    </Button>
                   ))}
                 </div>
                 {currency === "KHR" && (
-                  <p className="text-[10px] text-slate-400 mt-2 text-center">
+                  <Text variant="caption" tone="muted" className="mt-2">
                     Rate: 1 USD = {KHR_RATE.toLocaleString()} KHR (fixed reference)
-                  </p>
+                  </Text>
                 )}
               </div>
             </div>
@@ -1212,10 +1187,10 @@ export default function GoldPricePage() {
                       {u.label}
                     </div>
                     {u.labelKh && (
-                      <div className="text-xs text-slate-400">{u.labelKh} · {u.grams}g</div>
+                      <div className="text-xs text-slate-500">{u.labelKh} · {u.grams}g</div>
                     )}
                     {!u.labelKh && u.key !== "g" && (
-                      <div className="text-xs text-slate-400">{u.grams}g</div>
+                      <div className="text-xs text-slate-500">{u.grams}g</div>
                     )}
                   </div>
                   <div className="text-right">
@@ -1226,28 +1201,25 @@ export default function GoldPricePage() {
                 </div>
               ))}
             </div>
-          </div>
+          </Panel>
 
           {/* ── 7-Day Trend ────────────────────────────────────────────── */}
           <div className="mb-6">
             <div className="flex items-center justify-between gap-2 mb-3 flex-wrap">
-              <h2 className="text-sm font-semibold text-slate-800 flex items-center gap-2">
+              <Text as="h2" variant="label" className="flex items-center gap-2">
                 <TrendingUp className="w-4 h-4 text-amber-500" />
                 Price Trend
-              </h2>
+              </Text>
               <div className="flex gap-1 bg-slate-100 rounded-xl p-1">
                 {DATE_RANGES.map((range, i) => (
-                  <button
+                  <Button variant="segment" size="sm"
                     key={range.label}
                     onClick={() => setChartRangeIdx(i)}
-                    className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-all ${
-                      i === chartRangeIdx
-                        ? "bg-white text-slate-900 shadow-sm"
-                        : "text-slate-500 hover:text-slate-800"
-                    }`}
+                    selected={i === chartRangeIdx}
+                    aria-pressed={i === chartRangeIdx}
                   >
                     {range.label}
-                  </button>
+                  </Button>
                 ))}
               </div>
             </div>
@@ -1263,32 +1235,33 @@ export default function GoldPricePage() {
           </div>
 
           {/* ── Weight Converter ────────────────────────────────────────── */}
-          <div className="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 sm:p-6 relative overflow-hidden">
-            <div className="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-yellow-400 to-orange-400" />
-            <h2 className="text-sm font-semibold text-slate-800 mb-4">
-              Weight &amp; Price Converter
-            </h2>
+          <Panel className="relative" padding="md" variant="accented" title={<>Weight &amp; Price Converter
+            </>}>
+
+
 
             {/* Input row */}
             <div className="flex flex-col sm:flex-row gap-3 mb-5">
-              <div className="flex-1">
-                <label className="text-xs font-medium text-slate-500 mb-1.5 block">Weight</label>
-                <input
+              <Field label={<>Weight</>} htmlFor="gold-weight">
+
+                <Input
+                  id="gold-weight"
                   type="number"
                   min="0"
                   step="any"
                   value={weightInput}
                   onChange={(e) => setWeightInput(e.target.value)}
-                  className="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl text-sm font-medium text-slate-900 outline-none focus:ring-2 focus:ring-amber-500/20 focus:border-amber-400 transition-all tabular-nums"
+
                   placeholder="Enter weight…"
                 />
-              </div>
-              <div className="w-full sm:w-48">
-                <label className="text-xs font-medium text-slate-500 mb-1.5 block">Unit</label>
-                <select
+              </Field>
+              <Field label={<>Unit</>} htmlFor="gold-unit">
+
+                <Select
+                  id="gold-unit"
                   value={weightUnit}
                   onChange={(e) => setWeightUnit(e.target.value)}
-                  className="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl text-sm font-medium text-slate-900 outline-none focus:ring-2 focus:ring-amber-500/20 focus:border-amber-400 transition-all appearance-none cursor-pointer"
+
                 >
                   {UNITS.map((u) => (
                     <option key={u.key} value={u.key}>
@@ -1296,8 +1269,8 @@ export default function GoldPricePage() {
                       {u.labelKh ? ` (${u.labelKh})` : ""}
                     </option>
                   ))}
-                </select>
-              </div>
+                </Select>
+              </Field>
             </div>
 
             {/* Total value */}
@@ -1348,7 +1321,7 @@ export default function GoldPricePage() {
                         : "bg-slate-50 border border-slate-100"
                     }`}
                   >
-                    <div className="text-[10px] font-medium text-slate-400 uppercase mb-1">
+                    <div className="text-[10px] font-medium text-slate-500 uppercase mb-1">
                       {u.label}
                     </div>
                     <div className={`text-sm font-bold tabular-nums ${
@@ -1360,16 +1333,16 @@ export default function GoldPricePage() {
                 ))}
               </div>
             </div>
-          </div>
+          </Panel>
 
           {/* ── Footer note ───────────────────────────────────────────── */}
           <div className="mt-6 text-center">
-            <p className="text-[11px] text-slate-400 leading-relaxed">
+            <Text variant="caption" tone="muted">
               Prices sourced from CoinGecko (PAX Gold / PAXG) · Data refreshes on demand ·
               <span className="block sm:inline">
                 {" "}1 Damleung = 10 Chi = 100 Hun = 37.5g · 1 Troy Ounce ≈ 31.1035g
               </span>
-            </p>
+            </Text>
           </div>
         </motion.div>
       </Layout>

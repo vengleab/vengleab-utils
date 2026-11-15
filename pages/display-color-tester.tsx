@@ -6,7 +6,7 @@ import {
   Tv,
   Cpu,
   Layers,
-  Grid,
+  Grid as GridIcon,
   Info,
   Maximize,
   HelpCircle,
@@ -16,6 +16,7 @@ import {
   Compass
 } from "lucide-react";
 import Layout from "../components/Layout";
+import { PageHeader, Button, Input, Grid, Card, Text, Panel, MetricCard, StatsGrid } from '../components/ui';
 import PageContext from "../contexts/page";
 import { PAGE } from "../constants/PageURL";
 
@@ -370,99 +371,33 @@ export default function DisplayColorTester() {
           animate={{ opacity: 1, y: 0 }}
           className="w-full flex flex-col space-y-6"
         >
-          {/* Title Header area */}
-          <div>
-            <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight flex items-center gap-2">
-              <Monitor className="w-7 h-7 text-rose-600" />
-              Display Tester
-            </h1>
-            <p className="mt-1 text-sm sm:text-base text-slate-500">
-              Calibrate monitor colors, detect dead pixels, test dynamic contrast steps, and check for backlight bleeding.
-            </p>
-          </div>
+          <PageHeader title="Display Tester" description="Check colors, dead pixels, contrast, and backlight uniformity on your display." />
 
           {/* Top Specifications Grid */}
-          <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-5 gap-4">
-            <div className="p-4 bg-white border border-slate-200 rounded-2xl shadow-sm flex items-center gap-3">
-              <Tv className="w-8 h-8 text-rose-500 shrink-0 opacity-85" />
-              <div className="min-w-0">
-                <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">
-                  Screen Resolution
-                </span>
-                <span className="text-sm font-bold text-slate-800 truncate block">
-                  {specs.width} × {specs.height}
-                </span>
-              </div>
-            </div>
-
-            <div className="p-4 bg-white border border-slate-200 rounded-2xl shadow-sm flex items-center gap-3">
-              <Compass className="w-8 h-8 text-indigo-500 shrink-0 opacity-85" />
-              <div className="min-w-0">
-                <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">
-                  Viewport Area
-                </span>
-                <span className="text-sm font-bold text-slate-800 truncate block">
-                  {specs.viewportWidth} × {specs.viewportHeight}
-                </span>
-              </div>
-            </div>
-
-            <div className="p-4 bg-white border border-slate-200 rounded-2xl shadow-sm flex items-center gap-3">
-              <Sparkles className="w-8 h-8 text-amber-500 shrink-0 opacity-85" />
-              <div className="min-w-0">
-                <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">
-                  Pixel Ratio (HiDPI)
-                </span>
-                <span className="text-sm font-bold text-slate-800 truncate block">
-                  {specs.pixelRatio}x {specs.pixelRatio > 1.5 ? "(Retina)" : "(Standard)"}
-                </span>
-              </div>
-            </div>
-
-            <div className="p-4 bg-white border border-slate-200 rounded-2xl shadow-sm flex items-center gap-3">
-              <Layers className="w-8 h-8 text-emerald-500 shrink-0 opacity-85" />
-              <div className="min-w-0">
-                <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">
-                  Color Depth
-                </span>
-                <span className="text-sm font-bold text-slate-800 truncate block">
-                  {specs.colorDepth}-bit Depth
-                </span>
-              </div>
-            </div>
-
-            <div className="p-4 bg-white border border-slate-200 rounded-2xl shadow-sm flex items-center gap-3 col-span-2 md:col-span-4 lg:col-span-1">
-              <Cpu className="w-8 h-8 text-teal-500 shrink-0 opacity-85" />
-              <div className="min-w-0">
-                <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">
-                  Layout Orientation
-                </span>
-                <span className="text-sm font-bold text-slate-800 capitalize truncate block">
-                  {specs.orientation}
-                </span>
-              </div>
-            </div>
-          </div>
+          <StatsGrid columns={3}>
+            <MetricCard icon={<Tv />} label="Screen resolution" value={`${specs.width} × ${specs.height}`} />
+            <MetricCard icon={<Compass />} label="Viewport area" value={`${specs.viewportWidth} × ${specs.viewportHeight}`} />
+            <MetricCard icon={<Sparkles />} label="Pixel ratio (HiDPI)" value={`${specs.pixelRatio}× ${specs.pixelRatio > 1.5 ? "(Retina)" : "(Standard)"}`} />
+            <MetricCard icon={<Layers />} label="Color depth" value={`${specs.colorDepth}-bit`} />
+            <MetricCard icon={<Cpu />} label="Layout orientation" value={specs.orientation} />
+          </StatsGrid>
 
           {/* Main Tests Dashboard Grid */}
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-            
+          <Grid columns={2} gap="lg">
+
             {/* Section 1: Solid Colors Dead Pixel Cycle */}
-            <div className="bg-white rounded-3xl border border-slate-200 p-5 sm:p-6 shadow-sm space-y-4">
-              <h2 className="text-base font-bold text-slate-900 flex items-center gap-2 border-b border-slate-100 pb-3 shrink-0">
-                <Maximize2 className="w-5 h-5 text-rose-500" />
-                Dead Pixel & Light Bleed Solid Tests
-              </h2>
-              <p className="text-xs text-slate-400 leading-normal">
-                Solid fullscreen backgrounds help you instantly spot dead sub-pixels (black dots), bright/stuck sub-pixels (always-on colors), or uneven edge backlight bleeding (pure black test).
-              </p>
+            <Panel className="space-y-4" padding="md" title={<><Maximize2 className="w-5 h-5 text-rose-500" />Dead Pixel & Light Bleed Solid Tests
+              </>} description={<>Solid fullscreen backgrounds help you instantly spot dead sub-pixels (black dots), bright/stuck sub-pixels (always-on colors), or uneven edge backlight bleeding (pure black test).
+              </>}>
+
+
 
               <div className="grid grid-cols-4 gap-3 pt-2">
                 {CYCLE_COLORS.map((col) => (
-                  <button
+                  <Button variant="option"
                     key={col.hex}
                     onClick={() => launchFullscreen("solid", col.hex)}
-                    className="flex flex-col items-center gap-2 focus:outline-none group text-center"
+                    direction="column"
                   >
                     <div
                       className="w-full h-12 rounded-xl border border-slate-200 group-hover:scale-105 group-hover:shadow transition-all relative overflow-hidden"
@@ -475,31 +410,28 @@ export default function DisplayColorTester() {
                     <span className="text-[10px] font-semibold text-slate-500 truncate w-full">
                       {col.name.split(" ")[1] || col.name}
                     </span>
-                  </button>
+                  </Button>
                 ))}
               </div>
 
               <div className="p-3.5 bg-slate-50 border border-slate-200/60 rounded-2xl flex items-center justify-between text-xs text-slate-600">
                 <span>Or cycle all solids in a hands-on sequence:</span>
-                <button
+                <Button variant="primary"
                   onClick={() => launchFullscreen("solid", CYCLE_COLORS[0].hex)}
-                  className="flex items-center gap-1.5 px-3 py-1.5 bg-rose-600 hover:bg-rose-700 text-white font-semibold rounded-xl shadow-sm transition-all"
+
                 >
                   Start Cycle Sequence
                   <ArrowRight className="w-3.5 h-3.5" />
-                </button>
+                </Button>
               </div>
-            </div>
+            </Panel>
 
             {/* Section 2: Contrast & Gradient Calibration */}
-            <div className="bg-white rounded-3xl border border-slate-200 p-5 sm:p-6 shadow-sm space-y-4">
-              <h2 className="text-base font-bold text-slate-900 flex items-center gap-2 border-b border-slate-100 pb-3 shrink-0">
-                <Layers className="w-5 h-5 text-indigo-500" />
-                Contrast & Gradient Calibration Sweeps
-              </h2>
-              <p className="text-xs text-slate-400 leading-normal">
-                Observe the rendering of grey bands and smooth sweeps to evaluate your panel's contrast response limits and color banding depth levels.
-              </p>
+            <Panel className="space-y-4" padding="md" title={<><Layers className="w-5 h-5 text-lime-500" />Contrast & Gradient Calibration Sweeps
+              </>} description={<>Observe the rendering of grey bands and smooth sweeps to evaluate your panel's contrast response limits and color banding depth levels.
+              </>}>
+
+
 
               <div className="grid grid-cols-2 gap-3 pt-2">
                 {[
@@ -510,36 +442,33 @@ export default function DisplayColorTester() {
                   { id: "rgb-blue", name: "Blue Gradient", desc: "Evaluates blue channel saturation" },
                   { id: "rainbow", name: "Smooth HSV Spectrum", desc: "Tests continuous spectrum blend" }
                 ].map((grad) => (
-                  <button
+                  <Button variant="option"
                     key={grad.id}
                     onClick={() => launchFullscreen("gradient", grad.id)}
-                    className="p-3 text-left bg-slate-50 hover:bg-slate-100/80 border border-slate-200/60 hover:border-slate-300 rounded-2xl flex flex-col justify-between h-20 transition-all group relative overflow-hidden"
+                    align="between" direction="column"
                   >
                     <div>
                       <span className="text-xs font-bold text-slate-700 block group-hover:text-rose-600 transition-colors">
                         {grad.name}
                       </span>
-                      <span className="text-[10px] text-slate-400 block pt-0.5 leading-tight">
+                      <span className="text-[10px] text-slate-500 block pt-0.5 leading-tight">
                         {grad.desc}
                       </span>
                     </div>
-                    <span className="text-[9px] font-bold text-slate-400 uppercase tracking-wider flex items-center gap-0.5 mt-auto">
+                    <span className="text-[9px] font-bold text-slate-500 uppercase tracking-wider flex items-center gap-0.5 mt-auto">
                       Fullscreen <Maximize className="w-2.5 h-2.5" />
                     </span>
-                  </button>
+                  </Button>
                 ))}
               </div>
-            </div>
+            </Panel>
 
             {/* Section 3: Fine Patterns Convergence & Scaling */}
-            <div className="bg-white rounded-3xl border border-slate-200 p-5 sm:p-6 shadow-sm space-y-4">
-              <h2 className="text-base font-bold text-slate-900 flex items-center gap-2 border-b border-slate-100 pb-3 shrink-0">
-                <Grid className="w-5 h-5 text-emerald-500" />
-                Convergence, Sharpness & Focus Patterns
-              </h2>
-              <p className="text-xs text-slate-400 leading-normal">
-                Focus lines, checkerboards, and vertical strips reveal sharpness anomalies, bad pixel-mapping configurations, and image scaling artifacts.
-              </p>
+            <Panel className="space-y-4" padding="md" title={<><GridIcon className="w-5 h-5 text-emerald-500" />Convergence, Sharpness & Focus Patterns
+              </>} description={<>Focus lines, checkerboards, and vertical strips reveal sharpness anomalies, bad pixel-mapping configurations, and image scaling artifacts.
+              </>}>
+
+
 
               <div className="grid grid-cols-3 gap-3 pt-2">
                 {[
@@ -547,13 +476,13 @@ export default function DisplayColorTester() {
                   { id: "checkerboard", name: "Fine Checkerboard", previewClass: "bg-zinc-800" },
                   { id: "vert-lines", name: "Vertical Striping", previewClass: "bg-black" }
                 ].map((pat) => (
-                  <button
+                  <Button variant="option"
                     key={pat.id}
                     onClick={() => launchFullscreen("pattern", pat.id)}
-                    className="flex flex-col items-center gap-2 focus:outline-none group text-center"
+                    direction="column"
                   >
                     <div className="w-full h-14 rounded-2xl border border-slate-200 bg-slate-50 group-hover:scale-105 group-hover:shadow transition-all flex items-center justify-center relative overflow-hidden">
-                      <Grid className="w-5 h-5 text-slate-400 opacity-60" />
+                      <GridIcon className="w-5 h-5 text-slate-500 opacity-60" />
                       <div className="absolute inset-0 bg-black/5 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
                         <Maximize className="w-4 h-4 text-slate-800 drop-shadow" />
                       </div>
@@ -561,65 +490,71 @@ export default function DisplayColorTester() {
                     <span className="text-[10px] font-bold text-slate-600 block">
                       {pat.name}
                     </span>
-                  </button>
+                  </Button>
                 ))}
               </div>
-            </div>
+            </Panel>
 
             {/* Section 4: Interactive Custom Color Selection */}
-            <div className="bg-white rounded-3xl border border-slate-200 p-5 sm:p-6 shadow-sm space-y-4 flex flex-col justify-between">
+            <Card className="space-y-4 flex flex-col justify-between" padding="md">
               <div>
-                <h2 className="text-base font-bold text-slate-900 flex items-center gap-2 border-b border-slate-100 pb-3 shrink-0">
-                  <RefreshCw className="w-5 h-5 text-amber-500" />
+                <Text as="h2" variant="heading" className="flex items-center gap-2 shrink-0">
+                  <RefreshCw className="w-5 h-5 text-lime-500" />
                   Custom Color Inspector Canvas
-                </h2>
-                <p className="text-xs text-slate-400 leading-normal mb-4">
+                </Text>
+                <Text variant="caption" tone="muted" className="mb-4">
                   Select a custom hex value with the color picker utility and deploy it onto fullscreen canvas to inspect specific custom display bounds.
-                </p>
+                </Text>
 
                 <div className="flex items-center gap-4 bg-slate-50 border border-slate-200/60 p-4 rounded-2xl">
                   {/* Styled circular color picker wrapper */}
                   <div className="relative w-12 h-12 shrink-0 rounded-xl overflow-hidden border border-slate-200 cursor-pointer shadow-sm">
-                    <input
+                    <Input
                       type="color"
-                      value={customColor}
+                      aria-label="Choose a color"
+                      value={/^#[0-9a-fA-F]{6}$/.test(customColor) ? customColor : "#000000"}
                       onChange={(e) => setCustomColor(e.target.value)}
-                      className="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
+
                     />
                     <div className="w-full h-full" style={{ backgroundColor: customColor }} />
                   </div>
 
                   <div className="flex-1 min-w-0">
-                    <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">
+                    <span className="text-[10px] font-bold text-slate-500 uppercase tracking-wider block">
                       Inspect Color HEX
                     </span>
-                    <input
+                    <Input
                       type="text"
+                      aria-label="Color hex value"
+                      aria-invalid={!/^#[0-9a-fA-F]{6}$/.test(customColor)}
+                      aria-describedby="color-format-help"
                       value={customColor.toUpperCase()}
                       onChange={(e) => setCustomColor(e.target.value)}
-                      className="text-sm font-bold text-slate-800 font-mono bg-transparent border-b border-slate-300 focus:border-rose-500 outline-none w-24 tracking-wider"
+                      font="mono"
                     />
                   </div>
 
-                  <button
+                  <Button variant="primary"
                     onClick={() => launchFullscreen("solid", customColor)}
-                    className="flex items-center gap-1 px-4 py-2.5 bg-slate-900 hover:bg-slate-800 text-white font-semibold text-xs rounded-xl shadow-md transition-all shrink-0"
+                    disabled={!/^#[0-9a-fA-F]{6}$/.test(customColor)}
+
                   >
                     Launch Fullscreen
-                  </button>
+                  </Button>
                 </div>
+                <Text id="color-format-help" variant="caption" tone="muted" className="mt-2">Enter a six-digit hex color, such as #FF007F.</Text>
               </div>
 
               {/* Brief Quick Tips Footer block */}
               <div className="mt-4 pt-3 border-t border-slate-100 flex items-start gap-2.5 text-[11px] text-slate-500 leading-normal">
-                <Info className="w-4 h-4 text-indigo-500 shrink-0 mt-0.5" />
+                <Info className="w-4 h-4 text-lime-500 shrink-0 mt-0.5" />
                 <span>
                   Tip: Wipe down your monitor screen with a microfiber cloth before starting stuck pixel tests to avoid mistaking real-world dust for monitor issues!
                 </span>
               </div>
-            </div>
+            </Card>
 
-          </div>
+          </Grid>
 
           {/* Informational Guidance Alert Box */}
           <div className="bg-rose-50/50 border border-rose-200/60 rounded-2xl p-4 flex gap-3 text-xs text-rose-800 leading-relaxed">

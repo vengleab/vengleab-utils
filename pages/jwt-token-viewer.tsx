@@ -2,124 +2,51 @@ import React, { useState, useEffect } from "react";
 import { motion } from "framer-motion";
 import { Key, ShieldCheck } from "lucide-react";
 import Layout from "../components/Layout";
+import { PageHeader, Card, Textarea, Button, Stack, Toolbar, Label, Alert, Grid, Panel, EmptyState } from "../components/ui";
 import PageContext from "../contexts/page";
 import { PAGE } from "../constants/PageURL";
 import JsonViewer from "../components/JsonViewer";
 import JWTStorage from "../utils/storage/JWT";
-import { decodeToBase64 } from "../utils/base64";
 
-const uncatchFunction = (fn: (value: string) => object) => (value: string): object | undefined => {
-  try {
-    return fn(value);
-  } catch (error) {
-    return undefined;
-  }
-};
-
+function decodePart(part: string): object {
+  const base64 = part.replace(/-/g, "+").replace(/_/g, "/");
+  const bytes = Uint8Array.from(atob(base64), char => char.charCodeAt(0));
+  const value: unknown = JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(bytes));
+  if (!value || typeof value !== "object") throw new Error("Invalid JWT part");
+  return value;
+}
 export default function JWT() {
-  const [JWTText, setJWTText] = useState("");
-
-  useEffect(() => {
-    const saved = JWTStorage.get("JWTText");
-    if (saved) setJWTText(saved);
-  }, []);
-
-  const [header, payload] = (JWTText || "")
-    .split(".")
-    .slice(0, 2)
-    .map(decodeToBase64)
-    .map(uncatchFunction(JSON.parse));
-
-  const json = { header, payload };
-
-  function handleTextChange(e: React.ChangeEvent<HTMLTextAreaElement>) {
-    const { value } = e.target;
-    setJWTText(value);
-    JWTStorage.set("JWTText", value);
+  const [text, setText] = useState("");
+  useEffect(() => { setText(JWTStorage.get("JWTText") || ""); }, []);
+  function update(value: string) { setText(value); JWTStorage.set("JWTText", value); }
+  let header: object | undefined;
+  let payload: object | undefined;
+  let error = "";
+  if (text.trim()) {
+    try {
+      const parts = text.trim().split(".");
+      if (parts.length !== 3 || !parts[0] || !parts[1]) throw new Error("Invalid token");
+      header = decodePart(parts[0]);
+      payload = decodePart(parts[1]);
+    } catch { error = "Enter a JWT with a valid encoded header and payload, separated by periods."; }
   }
-
-  return (
-    <PageContext.Provider value={{ activeItem: PAGE.JWT_TOKEN_VIEWER }}>
-      <Layout title="JWT Token Viewer">
-        <motion.div
-          initial={{ opacity: 0, y: -10 }}
-          animate={{ opacity: 1, y: 0 }}
-        >
-          <div className="mb-6 lg:mb-8">
-            <h1 className="text-2xl sm:text-3xl font-bold text-slate-900 tracking-tight">
-              JWT Token Viewer
-            </h1>
-            <p className="mt-2 text-sm sm:text-base text-slate-500">
-              Decode and inspect JSON Web Tokens (JWT) easily.
-            </p>
-          </div>
-
-          <div className="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 sm:p-6 lg:p-7 relative overflow-hidden space-y-6">
-            <div className="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-violet-500 to-fuchsia-500" />
-
-            <div className="flex flex-col">
-              <label className="text-sm font-semibold text-slate-800 mb-3 block">
-                Input JWT Token
-              </label>
-              <div className="bg-slate-50 rounded-xl shadow-sm border border-slate-200 overflow-hidden">
-                <textarea
-                  value={JWTText}
-                  onChange={handleTextChange}
-                  placeholder="Please enter JWT"
-                  className="w-full min-h-[150px] p-4 font-mono text-sm outline-none resize-y text-slate-900 bg-transparent placeholder:text-slate-400 break-all"
-                  spellCheck={false}
-                />
-              </div>
-            </div>
-
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-              <div className="flex flex-col">
-                <div className="flex items-center gap-2 mb-3">
-                  <ShieldCheck className="w-4 h-4 text-violet-500" />
-                  <label className="text-sm font-semibold text-slate-800">
-                    Header
-                  </label>
-                </div>
-                <div className="bg-[#1e1e1e] rounded-xl shadow-inner border border-[#2d2d2d] overflow-hidden min-h-[200px] p-5">
-                  {header ? (
-                    <div className="custom-scrollbar overflow-auto">
-                      <JsonViewer json={header} />
-                    </div>
-                  ) : (
-                    <div className="p-5 font-mono text-sm text-slate-500 flex items-center justify-center h-full min-h-[200px]">
-                      <span className="italic opacity-50">
-                        Waiting for valid token...
-                      </span>
-                    </div>
-                  )}
-                </div>
-              </div>
-
-              <div className="flex flex-col">
-                <div className="flex items-center gap-2 mb-3">
-                  <Key className="w-4 h-4 text-fuchsia-500" />
-                  <label className="text-sm font-semibold text-slate-800">
-                    Payload
-                  </label>
-                </div>
-                <div className="bg-[#1e1e1e] rounded-xl shadow-inner border border-[#2d2d2d] overflow-hidden min-h-[200px] p-5">
-                  {payload ? (
-                    <div className="custom-scrollbar overflow-auto">
-                      <JsonViewer json={payload} />
-                    </div>
-                  ) : (
-                    <div className="p-5 font-mono text-sm text-slate-500 flex items-center justify-center h-full min-h-[200px]">
-                      <span className="italic opacity-50">
-                        Waiting for valid token...
-                      </span>
-                    </div>
-                  )}
-                </div>
-              </div>
-            </div>
-          </div>
-        </motion.div>
-      </Layout>
-    </PageContext.Provider>
-  );
+  return <PageContext.Provider value={{ activeItem: PAGE.JWT_TOKEN_VIEWER }}><Layout title="JWT Token Viewer">
+    <motion.div initial={{ opacity: 0, y: -10 }} animate={{ opacity: 1, y: 0 }}>
+      <PageHeader title="JWT Token Viewer" description="Decode and inspect a JSON Web Token in your browser." />
+      <Card>
+        <Stack gap="lg">
+          <Alert tone="info">This tool decodes the token but does not verify its signature. Do not rely on the contents for authentication.</Alert>
+          <Stack gap="sm">
+            <Toolbar align="between"><Label htmlFor="jwt-input">JWT token</Label><Button variant="ghost" onClick={() => update("")} disabled={!text}>Clear</Button></Toolbar>
+            <Textarea id="jwt-input" value={text} onChange={e => update(e.target.value)} placeholder="Paste a JWT here" font="mono" size="sm" spellCheck={false} aria-invalid={!!error} aria-describedby={error ? "jwt-error" : undefined} />
+            {error && <Alert id="jwt-error" tone="danger">{error}</Alert>}
+          </Stack>
+          <Grid columns={2}>
+            {[{ title: "Header", data: header, Icon: ShieldCheck }, { title: "Payload", data: payload, Icon: Key }].map(({ title, data, Icon }) => <Panel key={title} title={title} icon={<Icon />} tone="muted">
+              {data ? <JsonViewer json={data} /> : <EmptyState title={error ? "Fix the token above" : "No token provided"} description="Decoded contents will appear here." />}
+            </Panel>)}
+          </Grid>
+        </Stack>
+      </Card>
+    </motion.div></Layout></PageContext.Provider>;
 }

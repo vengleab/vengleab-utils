@@ -6,6 +6,7 @@ import Layout from "../components/Layout";
 import PageContext from "../contexts/page";
 import { PAGE } from "../constants/PageURL";
 import StringLengthStorage from "../utils/storage/StringLength";
+import { Button, Card, Field, PageHeader, Textarea, Grid, Stack, Toolbar, MetricCard, Text, IconBadge } from "../components/ui";
 
 export default function StringLength() {
   const [text, setText] = useState("");
@@ -38,75 +39,37 @@ export default function StringLength() {
           initial={{ opacity: 0, y: -10 }}
           animate={{ opacity: 1, y: 0 }}
         >
-          <div className="mb-6 lg:mb-8">
-            <h1 className="text-2xl sm:text-3xl font-bold text-slate-900 tracking-tight">
-              String Length
-            </h1>
-            <p className="mt-2 text-sm sm:text-base text-slate-500">
-              Calculate the length of your text string in real-time.
-            </p>
-          </div>
-
-          <div className="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 sm:p-6 lg:p-7 relative overflow-hidden">
-            <div className="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-blue-500 to-cyan-500" />
-
-            <label className="text-sm font-semibold text-slate-800 mb-3 block">
-              Please input text you want to count
-            </label>
-            <textarea
-              value={text}
-              onChange={handleOnChange}
-              onInput={handleOnChange}
-              placeholder="Please enter text you want to count length"
-              className="w-full h-64 p-4 rounded-xl border border-slate-200 bg-slate-50 text-slate-900 placeholder:text-slate-400 focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none resize-y transition-all shadow-sm text-base"
-            />
-
-            <div className="mt-8 pt-8 border-t border-slate-300/50 flex flex-col items-center justify-center">
-              <span className="text-6xl sm:text-8xl font-bold tracking-tighter text-slate-900">
-                {text.length}
-              </span>
-              <div className="mt-3 flex items-center gap-2 text-slate-600 font-medium uppercase tracking-widest text-xs">
-                <Activity className="w-4 h-4" />
-                Text Length
-              </div>
-            </div>
-
-            <div className="mt-8 pt-8 border-t border-slate-300/50 grid grid-cols-1 sm:grid-cols-3 gap-4">
-              {[
-                {
-                  label: "Words",
-                  value: wordCount,
-                  icon: Type,
-                  color: "text-violet-600",
-                },
-                {
-                  label: "Sentences",
-                  value: sentenceCount,
-                  icon: AlignLeft,
-                  color: "text-emerald-600",
-                },
-                {
-                  label: "LLM Tokens (o200k)",
-                  value: tokenCount,
-                  icon: Sparkles,
-                  color: "text-amber-600",
-                },
-              ].map(({ label, value, icon: Icon, color }) => (
-                <div
-                  key={label}
-                  className="rounded-xl border border-slate-200 bg-slate-50 p-4 flex flex-col items-center justify-center"
-                >
-                  <span className="text-3xl sm:text-4xl font-bold tracking-tight text-slate-900">
-                    {value.toLocaleString()}
-                  </span>
-                  <div className="mt-2 flex items-center gap-1.5 text-slate-600 font-medium uppercase tracking-widest text-[10px] sm:text-xs">
-                    <Icon className={`w-3.5 h-3.5 ${color}`} />
-                    {label}
-                  </div>
-                </div>
-              ))}
-            </div>
-          </div>
+          <PageHeader title="String Length" description="Count characters, words, sentences and tokens as you type." />
+          <Grid columns={2}>
+            <Card>
+              <Stack>
+                <Field label="Your text" htmlFor="string-text">
+                  <Textarea id="string-text" value={text} onChange={handleOnChange} placeholder="Type or paste your text here..." rows={12} />
+                </Field>
+                <Toolbar align="end">
+                  <Button variant="secondary" disabled={!text} onClick={() => { setText(""); StringLengthStorage.set("text", ""); }}>Clear</Button>
+                </Toolbar>
+              </Stack>
+            </Card>
+            <Stack>
+              <MetricCard featured icon={<Activity />} label="Character count" value={text.length.toLocaleString()} />
+              <Text variant="small" tone="muted">Characters including spaces</Text>
+              <Card>
+                <Stack>
+                  {[
+                    { label: "Words", value: wordCount, icon: Type },
+                    { label: "Sentences", value: sentenceCount, icon: AlignLeft },
+                    { label: "LLM Tokens (o200k)", value: tokenCount, icon: Sparkles },
+                  ].map(({ label, value, icon: Icon }) => (
+                    <Toolbar key={label} align="between">
+                      <Stack direction="row" align="center" gap="sm"><IconBadge><Icon /></IconBadge><Text variant="small" tone="muted">{label}</Text></Stack>
+                      <Text variant="value">{value.toLocaleString()}</Text>
+                    </Toolbar>
+                  ))}
+                </Stack>
+              </Card>
+            </Stack>
+          </Grid>
         </motion.div>
       </Layout>
     </PageContext.Provider>

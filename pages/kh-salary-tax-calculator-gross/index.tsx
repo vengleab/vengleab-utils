@@ -1,3 +1,4 @@
+import { Card, Field, MetricCard, PageHeader, Stack, StatsGrid, Grid, EmptyState } from '../../components/ui';
 import React, { useState, useEffect } from "react";
 import { motion } from "framer-motion";
 import { Banknote, Receipt, DollarSign } from "lucide-react";
@@ -49,28 +50,6 @@ export default function CambodiaNetSalary() {
     setNetSalary(calculateNetSalary(grossSalary));
   }, [grossSalary, exchangeRate]);
 
-  const MetricCard = ({
-    icon,
-    label,
-    value,
-    className = "bg-white border-slate-200 text-slate-800"
-  }: { icon: React.ReactNode; label: React.ReactNode; value: React.ReactNode; className?: string }) => (
-    <div
-      className={`rounded-xl p-5 border shadow-sm flex flex-col justify-between items-start space-y-4 ${className}`}
-    >
-      <div className="w-10 h-10 rounded-full bg-slate-100/50 flex items-center justify-center">
-        {icon}
-      </div>
-      <div>
-        <p className="text-sm font-medium opacity-80 uppercase tracking-tight mb-1">
-          {label}
-        </p>
-        <h4 className="text-2xl sm:text-3xl font-bold tracking-tight">
-          {value}
-        </h4>
-      </div>
-    </div>
-  );
 
   return (
     <PageContext.Provider
@@ -81,64 +60,56 @@ export default function CambodiaNetSalary() {
           initial={{ opacity: 0, y: -10 }}
           animate={{ opacity: 1, y: 0 }}
         >
-          <div className="mb-6 lg:mb-8">
-            <h1 className="text-2xl sm:text-3xl font-bold text-slate-900 tracking-tight">
-              Cambodia Net Salary
-            </h1>
-            <p className="mt-2 text-sm sm:text-base text-slate-500">
-              Calculate Net Salary from your Gross Salary (Direct Tax).
-            </p>
-          </div>
+          <PageHeader title="Cambodia Net Salary" description="Calculate Net Salary from your Gross Salary (Direct Tax)." />
 
-          <div className="grid grid-cols-1 xl:grid-cols-12 gap-6 xl:gap-8 items-start">
+          <Grid variant="calculator">
             <motion.div
               initial={{ opacity: 0, y: 20 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ delay: 0.1 }}
-              className="xl:col-span-5"
             >
-              <div className="bg-slate-200/50 rounded-2xl shadow-sm border border-slate-200 p-5 sm:p-6 lg:p-7 relative overflow-hidden">
-                <div className="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-emerald-500 to-teal-500" />
+              <Card variant="accented">
 
-                <div className="space-y-6">
-                  <div className="flex flex-col space-y-2">
-                    <label className="text-sm font-semibold text-slate-700">
-                      Gross Salary
-                    </label>
+                <Stack gap="lg">
+                  <Field htmlFor="gross-salary" label="Gross Salary">
                     <InputMast
+                      id="gross-salary"
                       mask={{ prefix: "$ ", allowDecimal: true }}
                       onChange={setGrossSalary}
                       value={grossSalary}
                       placeholder="Amount you expect from your employer"
-                      className="w-full h-11 px-4 rounded-xl border border-slate-200 bg-white text-sm outline-none focus:ring-2 focus:ring-emerald-500/20"
                     />
-                  </div>
+                  </Field>
 
-                  <div className="flex flex-col space-y-2">
-                    <label className="text-sm font-semibold text-slate-700">
-                      Exchange Rate
-                    </label>
+                  <Field htmlFor="exchange-rate" label="Exchange Rate" error={exchangeRate <= 0 ? "Enter an exchange rate greater than zero." : undefined}>
                     <InputMast
+                      id="exchange-rate"
                       mask={{ prefix: "KHR " }}
                       value={exchangeRate || 0}
                       onChange={setExchangeRate}
                       placeholder="Exchange Rate"
-                      className="w-full h-11 px-4 rounded-xl border border-slate-200 bg-white text-sm outline-none focus:ring-2 focus:ring-emerald-500/20"
                     />
-                  </div>
-                </div>
-              </div>
+                  </Field>
+                </Stack>
+              </Card>
             </motion.div>
 
             <motion.div
               initial={{ opacity: 0, y: 20 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ delay: 0.2 }}
-              className="xl:col-span-7"
             >
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 lg:gap-6">
+              <div aria-live="polite">
+              {exchangeRate <= 0 ? <Card><EmptyState title="Enter a valid exchange rate" description="Choose an exchange rate greater than zero to calculate salary and tax." /></Card> : grossSalary <= 0 ? <Card><EmptyState title="Your salary estimate will appear here" description="Enter a salary amount to see the estimate." /></Card> : <StatsGrid columns={2}>
                 <MetricCard
-                  icon={<Banknote className="w-5 h-5 text-emerald-600" />}
+                  featured
+                  icon={<DollarSign />}
+                  label="Net Salary"
+                  value={!Number.isNaN(net) ? DollarFormatter(net) : "--"}
+                  wide
+                />
+                <MetricCard
+                  icon={<Banknote />}
                   label="Gross Salary"
                   value={
                     !Number.isNaN(grossSalary)
@@ -147,7 +118,7 @@ export default function CambodiaNetSalary() {
                   }
                 />
                 <MetricCard
-                  icon={<Receipt className="w-5 h-5 text-rose-600" />}
+                  icon={<Receipt />}
                   label="Total Tax"
                   value={
                     !Number.isNaN(net) && !Number.isNaN(grossSalary)
@@ -155,15 +126,11 @@ export default function CambodiaNetSalary() {
                       : "--"
                   }
                 />
-                <MetricCard
-                  icon={<DollarSign className="w-5 h-5 text-slate-100" />}
-                  label="Net Salary"
-                  value={!Number.isNaN(net) ? DollarFormatter(net) : "--"}
-                  className="bg-slate-900 border-slate-800 text-white sm:col-span-2"
-                />
+
+              </StatsGrid>}
               </div>
             </motion.div>
-          </div>
+          </Grid>
         </motion.div>
       </Layout>
     </PageContext.Provider>

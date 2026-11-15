@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { Link, useRouterState } from "@tanstack/react-router";
 import {
   PanelLeftClose,
@@ -19,7 +19,6 @@ import {
   Keyboard,
   Monitor,
   QrCode,
-  Search,
   Sparkles,
   Table,
   Coins,
@@ -27,9 +26,11 @@ import {
   Clock,
   Terminal
 } from "lucide-react";
+import { Button, SearchInput, EmptyState, IconBadge } from "../ui";
 import { MENU_ITEMS, MENU_GROUPS, PAGE } from "../../constants/PageURL";
 
 const ICON_MAP: Record<string, React.ComponentType<{ className?: string }>> = {
+  __home: Home,
   str_len: Type,
   base_64_encode_decoder: Hash,
   json_beautifier: Code,
@@ -62,15 +63,64 @@ export default function MySideBar({
   const activePath = useRouterState({ select: state => state.location.pathname });
   const [searchQuery, setSearchQuery] = useState("");
   const [collapsedGroups, setCollapsedGroups] = useState<Record<string, boolean>>({});
+  const [isDesktop, setIsDesktop] = useState(false);
+  const panelRef = useRef<HTMLElement>(null);
+  const searchRef = useRef<HTMLInputElement>(null);
+  // The compact rail is a desktop preference; mobile always opens a full menu.
+  const compact = isCollapsed && isDesktop;
+
+  useEffect(() => {
+    const media = window.matchMedia("(min-width: 1024px)");
+    const update = () => setIsDesktop(media.matches);
+    update();
+    media.addEventListener("change", update);
+    return () => media.removeEventListener("change", update);
+  }, []);
+
+  useEffect(() => {
+    try {
+      const saved = localStorage.getItem("devtools.sidebar.groups");
+      if (saved) {
+        const parsed: unknown = JSON.parse(saved);
+        if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) {
+          setCollapsedGroups(Object.fromEntries(Object.entries(parsed).filter(([, value]) => typeof value === "boolean")));
+        }
+      }
+    } catch { /* Storage may be unavailable. Navigation still works. */ }
+  }, []);
+
+  useEffect(() => {
+    if (!sidebarOpen || isDesktop) return;
+    searchRef.current?.focus();
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        setSidebarOpen(false);
+        document.getElementById("open-tool-menu")?.focus();
+      }
+      if (event.key !== "Tab") return;
+      const focusable = Array.from(panelRef.current?.querySelectorAll<HTMLElement>('a[href], button:not([disabled]), input:not([disabled])') ?? []).filter((element) => element.getClientRects().length > 0);
+      if (!focusable.length) return;
+      const first = focusable[0];
+      const last = focusable[focusable.length - 1];
+      if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last.focus(); }
+      else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first.focus(); }
+    };
+    document.addEventListener("keydown", handleKeyDown);
+    return () => document.removeEventListener("keydown", handleKeyDown);
+  }, [sidebarOpen, isDesktop, setSidebarOpen]);
 
   const query = searchQuery.trim().toLowerCase();
   const isSearching = query.length > 0;
-  const items: Record<string, { name: string; page: string }> = MENU_ITEMS;
+  const items: Record<string, { name: string; page: string }> = { ...MENU_ITEMS, __home: { name: "Overview", page: PAGE.INDEX } };
   const matchesQuery = (key: string) =>
     items[key] && items[key].name.toLowerCase().includes(query);
 
   const toggleGroup = (id: string) =>
-    setCollapsedGroups((prev) => ({ ...prev, [id]: !prev[id] }));
+    setCollapsedGroups((prev) => {
+      const next = { ...prev, [id]: !prev[id] };
+      try { localStorage.setItem("devtools.sidebar.groups", JSON.stringify(next)); } catch { /* Optional preference. */ }
+      return next;
+    });
 
   const renderItem = (key: string) => {
     const item = items[key];
@@ -83,20 +133,17 @@ export default function MySideBar({
       <Link
         to={item.page.startsWith('/') ? item.page : `/${item.page}`}
         key={key}
-        onClick={() => !isCollapsed && setSidebarOpen && setSidebarOpen(false)}
+        onClick={() => setSidebarOpen(false)}
         title={item.name}
-        className={`group relative w-full flex items-center gap-3 px-4 py-2 font-mono text-[13px] border-l-2 transition-colors ${
-          isActive
-            ? "bg-signal/25 text-white border-signal"
-            : "text-slate-300 hover:text-white hover:bg-white/[0.06] border-transparent"
-        } ${isCollapsed ? "justify-center" : ""}`}
+        aria-current={isActive ? "page" : undefined}
+        className={`group relative flex min-h-11 w-full items-center gap-3 rounded-full px-3 py-2.5 text-[13px] font-medium transition-colors ${isActive ? "bg-[#b2ed75] text-[#17331b]" : "text-[#68746a] hover:bg-white hover:text-[#172019]"} ${compact ? "justify-center" : ""}`}
       >
         <Icon
           className={`w-[18px] h-[18px] shrink-0 ${
-            isActive ? "text-signal-bright" : "text-slate-400 group-hover:text-slate-200"
+            isActive ? "text-[#17331b]" : "text-[#667568] group-hover:text-[#172019]"
           }`}
         />
-        {!isCollapsed && (
+        {!compact && (
           <span className="truncate whitespace-nowrap">{item.name}</span>
         )}
       </Link>
@@ -104,7 +151,7 @@ export default function MySideBar({
   };
 
   const homeMatches =
-    !isSearching || "homepage".includes(query) || "home".includes(query);
+    !isSearching || "homepage".includes(query) || "home".includes(query) || "overview".includes(query);
   const totalMatches = MENU_GROUPS.reduce(
     (sum, group) => sum + group.items.filter(matchesQuery).length,
     0
@@ -112,118 +159,96 @@ export default function MySideBar({
 
   return (
     <aside
-      className={`fixed inset-y-0 left-0 z-50 bg-ink text-slate-300 border-r border-ink-line flex flex-col transform transition-all duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] lg:static lg:translate-x-0 ${
+      ref={panelRef}
+      id="tool-navigation"
+      aria-label="Tool navigation"
+      role={isDesktop ? "navigation" : "dialog"}
+      aria-modal={!isDesktop && sidebarOpen ? true : undefined}
+      inert={!isDesktop && !sidebarOpen ? true : undefined}
+      className={`fixed inset-y-0 left-0 z-50 flex flex-col transform bg-[#f7f8f6] text-[#172019] shadow-xl transition-all duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] lg:static lg:translate-x-0 lg:border-r lg:border-[#e4e8e2] lg:shadow-none ${
         sidebarOpen ? "translate-x-0" : "-translate-x-full"
-      } ${isCollapsed ? "w-16" : "w-72"}`}
+      } ${compact ? "w-16" : "w-72"}`}
     >
       {/* Wordmark / rail header */}
       <div
-        className={`flex items-center h-14 border-b border-ink-line shrink-0 ${
-          isCollapsed ? "justify-center px-0" : "px-4 gap-2"
+        className={`flex items-center h-20 shrink-0 ${
+          compact ? "justify-center px-0" : "px-4 gap-2"
         }`}
       >
-        {isCollapsed ? (
-          <button
+        {compact ? (
+          <Button variant="accent" size="icon"
             onClick={() => setIsCollapsed(false)}
-            className="w-9 h-9 grid place-items-center text-signal-bright hover:bg-white/[0.06] transition-colors font-mono text-lg"
             title="Expand"
             aria-label="Expand sidebar"
           >
             ❯
-          </button>
+          </Button>
         ) : (
           <>
-            <span className="font-mono text-[15px] font-semibold text-white tracking-tight flex items-center gap-1.5 truncate">
-              <span className="text-signal-bright">❯</span>
+            <span className="text-lg font-semibold text-[#172019] tracking-tight flex items-center gap-2 truncate">
+              <IconBadge>✦</IconBadge>
               devtools
-              <span className="caret-blink w-[7px] h-[15px] bg-slate-300 inline-block" />
             </span>
 
-            <button
-              onClick={() => setSidebarOpen && setSidebarOpen(false)}
-              className="ml-auto p-2 lg:hidden text-slate-400 hover:text-white"
+            <div className="ml-auto lg:hidden"><Button variant="toolbar" size="icon"
+              onClick={() => { setSidebarOpen(false); document.getElementById("open-tool-menu")?.focus(); }}
               aria-label="Close menu"
             >
               <X className="w-5 h-5" />
-            </button>
+            </Button></div>
 
-            <button
+            <div className="hidden lg:block ml-auto"><Button variant="toolbar" size="icon"
               onClick={() => setIsCollapsed(true)}
-              className="hidden lg:flex ml-auto p-2 text-slate-500 hover:text-white hover:bg-white/[0.06] rounded-md transition-colors"
               aria-label="Collapse sidebar"
             >
               <PanelLeftClose className="w-[18px] h-[18px]" />
-            </button>
+            </Button></div>
           </>
         )}
       </div>
 
       {/* Filter */}
-      {!isCollapsed && (
-        <div className="px-3 py-3 border-b border-ink-line shrink-0">
-          <div className="relative">
-            <span className="absolute inset-y-0 left-0 flex items-center pl-3 pointer-events-none text-slate-600">
-              <Search className="w-4 h-4" />
-            </span>
-            <input
-              type="text"
+      {!compact && (
+        <div className="px-3 pb-4 shrink-0">
+          <div>
+            <SearchInput
+              ref={searchRef}
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="filter tools"
+              placeholder="Search tools"
               aria-label="Filter tools"
-              className="w-full pl-9 pr-3 py-2 bg-ink-rail text-slate-200 placeholder-slate-600 font-mono text-[13px] rounded-md border border-ink-line focus:outline-none focus:border-signal transition-colors"
             />
           </div>
         </div>
       )}
 
-      <div className="flex-1 overflow-y-auto py-2 custom-scrollbar overflow-x-hidden">
-        {homeMatches && (
-          <Link
-            to={PAGE.INDEX}
-            onClick={() =>
-              !isCollapsed && setSidebarOpen && setSidebarOpen(false)
-            }
-            title="Home"
-            className={`group relative w-full flex items-center gap-3 px-4 py-2 font-mono text-[13px] border-l-2 transition-colors ${
-              activePath === PAGE.INDEX
-                ? "bg-signal/25 text-white border-signal"
-                : "text-slate-300 hover:text-white hover:bg-white/[0.06] border-transparent"
-            } ${isCollapsed ? "justify-center" : ""}`}
-          >
-            <Home
-              className={`w-[18px] h-[18px] shrink-0 ${
-                activePath === PAGE.INDEX ? "text-signal-bright" : "text-slate-400 group-hover:text-slate-200"
-              }`}
-            />
-            {!isCollapsed && <span className="truncate">bench</span>}
-          </Link>
-        )}
+      <div className="flex-1 overflow-y-auto px-3 pb-4 custom-scrollbar overflow-x-hidden">
+        {homeMatches && renderItem("__home")}
 
         {/* Collapsed (icon-only) rail: flat list, no group headers */}
-        {isCollapsed &&
+        {compact &&
           MENU_GROUPS.flatMap((group) => group.items).map((key) =>
             renderItem(key)
           )}
 
         {/* Searching: flat list of matching items */}
-        {!isCollapsed &&
+        {!compact &&
           isSearching &&
           MENU_GROUPS.flatMap((group) =>
             group.items.filter(matchesQuery)
           ).map((key) => renderItem(key))}
 
         {/* Default: collapsible grouped sections, framed like a file tree */}
-        {!isCollapsed &&
+        {!compact &&
           !isSearching &&
           MENU_GROUPS.map((group) => {
             const isOpen = !collapsedGroups[group.id];
             return (
               <div key={group.id} className="mt-2 first:mt-0">
-                <button
-                  type="button"
+                <Button variant="disclosure"
                   onClick={() => toggleGroup(group.id)}
-                  className="group w-full flex items-center gap-2 px-4 py-2 font-mono text-[10px] uppercase tracking-[0.18em] text-slate-400 hover:text-white transition-colors"
+                  aria-expanded={isOpen}
+                  aria-controls={`navigation-group-${group.id}`}
                 >
                   <ChevronDown
                     className={`w-3 h-3 shrink-0 transition-transform duration-200 ${
@@ -231,31 +256,25 @@ export default function MySideBar({
                     }`}
                   />
                   <span className="truncate text-left">{group.name}</span>
-                </button>
-                {isOpen && (
-                  <div>{group.items.map((key) => renderItem(key))}</div>
-                )}
+                </Button>
+                <div id={`navigation-group-${group.id}`} hidden={!isOpen}>{group.items.map((key) => renderItem(key))}</div>
               </div>
             );
           })}
 
-        {!isCollapsed && isSearching && totalMatches === 0 && !homeMatches && (
-          <div className="px-4 py-8 text-center font-mono text-[13px] text-slate-500">
-            no tools match
-            <span className="text-slate-200"> {searchQuery}</span>
-          </div>
+        {!compact && isSearching && totalMatches === 0 && !homeMatches && (
+          <EmptyState title="No tools match" description={`Try a different search than “${searchQuery}”.`} />
         )}
       </div>
 
       {/* Expand control on collapsed rail bottom (desktop) */}
-      {isCollapsed && (
-        <button
+      {compact && (
+        <div className="hidden lg:block self-center shrink-0"><Button variant="toolbar" size="icon"
           onClick={() => setIsCollapsed(false)}
-          className="hidden lg:grid place-items-center h-10 shrink-0 border-t border-ink-line text-slate-600 hover:text-slate-200 hover:bg-white/[0.04] transition-colors"
           aria-label="Expand sidebar"
         >
           <PanelLeftOpen className="w-[18px] h-[18px]" />
-        </button>
+        </Button></div>
       )}
     </aside>
   );

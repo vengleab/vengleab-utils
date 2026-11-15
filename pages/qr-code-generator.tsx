@@ -1,27 +1,7 @@
+import { Panel, PageHeader, Alert, Button, Input, Textarea, Select, Label, Stack, Card, Grid, Toolbar, Field } from '../components/ui';
 import React, { useState, useEffect, useRef } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import {
-  QrCode,
-  Download,
-  Copy,
-  Check,
-  RefreshCw,
-  Link as LinkIcon,
-  Wifi,
-  Mail,
-  Phone,
-  MessageSquare,
-  UserCheck,
-  Sliders,
-  Palette,
-  Image as ImageIcon,
-  HelpCircle,
-  Sparkles,
-  ChevronRight,
-  Upload,
-  ArrowRight,
-  Info
-} from "lucide-react";
+import { QrCode, Download, Copy, Check, RefreshCw, Link as LinkIcon, Wifi, Mail, Phone, MessageSquare, UserCheck, Sliders, Palette, Image as ImageIcon, Sparkles, Info } from "lucide-react";
 import Layout from "../components/Layout";
 import qrcode from "qrcode-generator";
 
@@ -96,7 +76,7 @@ export default function QRCodeGenerator() {
 
   // Styling Customizations
   const [fgType, setFgType] = useState("solid"); // solid, gradient
-  const [fgColor, setFgColor] = useState("#4f46e5"); // indigo-600
+  const [fgColor, setFgColor] = useState("#173c24"); // deep green
   const [fgColor2, setFgColor2] = useState("#06b6d4"); // cyan-500
   const [gradientType, setGradientType] = useState("linear"); // linear, radial
   const [gradientAngle, setGradientAngle] = useState(45);
@@ -122,6 +102,7 @@ export default function QRCodeGenerator() {
   const [qrSize, setQrSize] = useState(512); // export resolution
   const [copied, setCopied] = useState(false);
   const [copiedSVG, setCopiedSVG] = useState(false);
+  const [copyStatus, setCopyStatus] = useState("");
   const [loading, setLoading] = useState(false);
 
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -701,37 +682,28 @@ export default function QRCodeGenerator() {
   };
 
   // Copy SVG string markup to clipboard
-  const copySVGMarkup = () => {
+  const copySVGMarkup = async () => {
     const svgStr = generateSVGString();
-    if (!svgStr) return;
-
-    navigator.clipboard.writeText(svgStr).then(() => {
+    if (!svgStr) { setCopyStatus("Enter content to create a QR code first."); return; }
+    try {
+      await navigator.clipboard.writeText(svgStr);
       setCopiedSVG(true);
+      setCopyStatus("SVG markup copied to clipboard.");
       setTimeout(() => setCopiedSVG(false), 2000);
-    });
+    } catch { setCopyStatus("Could not copy SVG markup. Try downloading the SVG instead."); }
   };
 
-  // Copy PNG image direct data URL to clipboard
   const copyImage = () => {
     const canvas = canvasRef.current;
-    if (!canvas) return;
-
-    canvas.toBlob((blob) => {
-      if (!blob) return;
+    if (!canvas || !getPayload()) { setCopyStatus("Enter content to create a QR code first."); return; }
+    canvas.toBlob(async (blob) => {
+      if (!blob) { setCopyStatus("Could not create the image. Try downloading the PNG instead."); return; }
       try {
-        const item = new ClipboardItem({ "image/png": blob });
-        navigator.clipboard.write([item]).then(() => {
-          setCopied(true);
-          setTimeout(() => setCopied(false), 2000);
-        });
-      } catch (err) {
-        // Fallback for browsers not fully supporting ClipboardItem for images
-        const dataURL = canvas.toDataURL("image/png");
-        navigator.clipboard.writeText(dataURL).then(() => {
-          setCopied(true);
-          setTimeout(() => setCopied(false), 2000);
-        });
-      }
+        await navigator.clipboard.write([new ClipboardItem({ "image/png": blob })]);
+        setCopied(true);
+        setCopyStatus("PNG image copied to clipboard.");
+        setTimeout(() => setCopied(false), 2000);
+      } catch { setCopyStatus("Could not copy the image in this browser. Try downloading the PNG instead."); }
     }, "image/png");
   };
 
@@ -750,27 +722,7 @@ export default function QRCodeGenerator() {
       description="Create premium fully-customizable QR codes client-side with radial/linear color gradients, custom corner eyeboxes shapes, and adjustable brand logo inserts."
     >
       <div className="max-w-6xl mx-auto space-y-8 pb-16">
-        {/* Header Title Section */}
-        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-slate-200 pb-6">
-          <div>
-            <div className="flex items-center gap-2 text-indigo-600 font-semibold text-sm mb-1 uppercase tracking-wider">
-              <Sparkles className="w-4 h-4 text-indigo-500 animate-pulse" />
-              Premium Designer Toolkit
-            </div>
-            <h1 className="text-3xl sm:text-4xl font-extrabold tracking-tight text-slate-900 flex items-center gap-2.5">
-              QR Code Generator
-            </h1>
-            <p className="text-slate-500 text-sm mt-1 max-w-xl">
-              Create beautifully customized vectors entirely on your device. High error correction, pixel shape adjustments, brand presets, and high-res vector outputs.
-            </p>
-          </div>
-          <div className="flex items-center gap-2">
-            <span className="inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold bg-emerald-100 text-emerald-700 border border-emerald-200">
-              <span className="w-1.5 h-1.5 bg-emerald-500 rounded-full mr-1.5 animate-ping" />
-              100% Secure & Client-Side
-            </span>
-          </div>
-        </div>
+        <PageHeader title="QR Code Generator" description="Create customized QR codes with shape, color, and logo options entirely on your device." />
 
         {/* Input Format Selector Tabs */}
         <div className="flex overflow-x-auto gap-2 p-1.5 bg-slate-200/50 backdrop-blur rounded-2xl border border-slate-200/50 shrink-0 custom-scrollbar-horizontal scroll-smooth">
@@ -778,18 +730,13 @@ export default function QRCodeGenerator() {
             const Icon = tab.icon;
             const active = activeTab === tab.id;
             return (
-              <button
+              <Button variant="segment" selected={active} aria-pressed={active}
                 key={tab.id}
                 onClick={() => setActiveTab(tab.id)}
-                className={`flex items-center gap-2 px-4 py-3 rounded-xl text-sm font-semibold tracking-wide transition-all whitespace-nowrap ${
-                  active
-                    ? "bg-white text-indigo-600 shadow-sm border border-slate-200/30 font-bold"
-                    : "text-slate-600 hover:text-slate-900 hover:bg-white/40"
-                }`}
               >
-                <Icon className={`w-4.5 h-4.5 ${active ? "text-indigo-600" : "text-slate-400"}`} />
+                <Icon className={`w-4.5 h-4.5 ${active ? "text-green-600" : "text-slate-400"}`} />
                 {tab.name}
-              </button>
+              </Button>
             );
           })}
         </div>
@@ -797,7 +744,7 @@ export default function QRCodeGenerator() {
         {/* Main Work Area Splitter */}
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
           {/* Left Block - Controls & Options (8 Columns) */}
-          <div className="lg:col-span-7 bg-white border border-slate-200 rounded-3xl p-6 sm:p-8 shadow-sm space-y-6">
+          <Card padding="lg" className="lg:col-span-7">
             {/* Customization Sub-Tabs */}
             <div className="flex border-b border-slate-100 pb-1 gap-6">
               {[
@@ -809,22 +756,14 @@ export default function QRCodeGenerator() {
                 const Icon = opt.icon;
                 const active = optionTab === opt.id;
                 return (
-                  <button
+                  <Button variant="tab" selected={active} aria-pressed={active}
                     key={opt.id}
                     onClick={() => setOptionTab(opt.id)}
-                    className={`flex items-center gap-2 pb-3.5 text-sm font-semibold relative transition-colors ${
-                      active ? "text-indigo-600" : "text-slate-400 hover:text-slate-700"
-                    }`}
                   >
                     <Icon className="w-4 h-4" />
                     {opt.name}
-                    {active && (
-                      <motion.div
-                        layoutId="active-opt-tab"
-                        className="absolute bottom-0 left-0 right-0 h-0.5 bg-indigo-600 rounded-full"
-                      />
-                    )}
-                  </button>
+
+                  </Button>
                 );
               })}
             </div>
@@ -842,275 +781,276 @@ export default function QRCodeGenerator() {
                     className="space-y-4"
                   >
                     {activeTab === "url" && (
-                      <div className="space-y-2">
-                        <label className="block text-xs font-bold uppercase tracking-wider text-slate-500">
+                      <Field label={<>
                           URL / Plain Text Payload
-                        </label>
-                        <textarea
+                        </>}>
+
+                        <Textarea
+                          aria-label="URL or text"
                           rows={4}
                           value={url}
                           onChange={(e) => setUrl(e.target.value)}
                           placeholder="Type or paste any URL (e.g. https://github.com) or custom text here..."
-                          className="w-full p-4 border border-slate-200 rounded-2xl text-sm focus:outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100 transition-all font-mono resize-y"
+                          font="mono"
                         />
-                      </div>
+                      </Field>
                     )}
 
                     {activeTab === "wifi" && (
-                      <div className="space-y-4">
-                        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                          <div className="space-y-1.5">
-                            <label className="block text-xs font-bold uppercase tracking-wider text-slate-500">
+                      <Stack gap="md">
+                        <Grid columns={2} gap="md">
+                          <Field label={<>
                               Network SSID (Name)
-                            </label>
-                            <input
+                            </>}>
+
+                            <Input
                               type="text"
                               value={wifiSSID}
                               onChange={(e) => setWifiSSID(e.target.value)}
                               placeholder="SSID Name"
-                              className="w-full p-3.5 border border-slate-200 rounded-xl text-sm focus:outline-none focus:border-indigo-500"
+
                             />
-                          </div>
-                          <div className="space-y-1.5">
-                            <label className="block text-xs font-bold uppercase tracking-wider text-slate-500">
+                          </Field>
+                          <Field label={<>
                               Security Type
-                            </label>
-                            <select
+                            </>}>
+
+                            <Select
                               value={wifiSecurity}
                               onChange={(e) => setWifiSecurity(e.target.value)}
-                              className="w-full p-3.5 border border-slate-200 rounded-xl text-sm bg-white focus:outline-none focus:border-indigo-500"
+
                             >
                               <option value="WPA">WPA / WPA2 (Recommended)</option>
                               <option value="WEP">WEP</option>
                               <option value="nopass">None (Open Network)</option>
-                            </select>
-                          </div>
-                        </div>
+                            </Select>
+                          </Field>
+                        </Grid>
 
                         {wifiSecurity !== "nopass" && (
-                          <div className="space-y-1.5">
-                            <label className="block text-xs font-bold uppercase tracking-wider text-slate-500">
+                          <Field label={<>
                               Network Password
-                            </label>
-                            <input
+                            </>}>
+
+                            <Input
                               type="password"
                               value={wifiPassword}
                               onChange={(e) => setWifiPassword(e.target.value)}
                               placeholder="Network Password"
-                              className="w-full p-3.5 border border-slate-200 rounded-xl text-sm focus:outline-none focus:border-indigo-500"
+
                             />
-                          </div>
+                          </Field>
                         )}
 
                         <div className="flex items-center gap-2.5 pt-1">
-                          <input
+                          <Input
                             type="checkbox"
                             id="wifi-hidden"
                             checked={wifiHidden}
                             onChange={(e) => setWifiHidden(e.target.checked)}
-                            className="w-4.5 h-4.5 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500 cursor-pointer"
+
                           />
-                          <label htmlFor="wifi-hidden" className="text-sm font-medium text-slate-600 cursor-pointer select-none">
+                          <Label htmlFor="wifi-hidden" >
                             This network SSID is hidden (not broadcasting)
-                          </label>
+                          </Label>
                         </div>
-                      </div>
+                      </Stack>
                     )}
 
                     {activeTab === "email" && (
-                      <div className="space-y-4">
-                        <div className="space-y-1.5">
-                          <label className="block text-xs font-bold uppercase tracking-wider text-slate-500">
+                      <Stack gap="md">
+                        <Field label={<>
                             Recipient Address
-                          </label>
-                          <input
+                          </>}>
+
+                          <Input
                             type="email"
                             value={emailRecipient}
                             onChange={(e) => setEmailRecipient(e.target.value)}
                             placeholder="recipient@example.com"
-                            className="w-full p-3.5 border border-slate-200 rounded-xl text-sm focus:outline-none focus:border-indigo-500"
+
                           />
-                        </div>
-                        <div className="space-y-1.5">
-                          <label className="block text-xs font-bold uppercase tracking-wider text-slate-500">
+                        </Field>
+                        <Field label={<>
                             Email Subject
-                          </label>
-                          <input
+                          </>}>
+
+                          <Input
                             type="text"
                             value={emailSubject}
                             onChange={(e) => setEmailSubject(e.target.value)}
                             placeholder="Hello from DevTools!"
-                            className="w-full p-3.5 border border-slate-200 rounded-xl text-sm focus:outline-none focus:border-indigo-500"
+
                           />
-                        </div>
-                        <div className="space-y-1.5">
-                          <label className="block text-xs font-bold uppercase tracking-wider text-slate-500">
+                        </Field>
+                        <Field label={<>
                             Message Body
-                          </label>
-                          <textarea
+                          </>}>
+
+                          <Textarea
                             rows={3}
                             value={emailBody}
                             onChange={(e) => setEmailBody(e.target.value)}
                             placeholder="Write message content here..."
-                            className="w-full p-3.5 border border-slate-200 rounded-xl text-sm focus:outline-none focus:border-indigo-500 resize-y"
+
                           />
-                        </div>
-                      </div>
+                        </Field>
+                      </Stack>
                     )}
 
                     {activeTab === "phone" && (
-                      <div className="space-y-2">
-                        <label className="block text-xs font-bold uppercase tracking-wider text-slate-500">
+                      <Field label={<>
                           Recipient Phone Number
-                        </label>
-                        <input
+                        </>}>
+
+                        <Input
                           type="tel"
                           value={phoneNum}
                           onChange={(e) => setPhoneNum(e.target.value)}
                           placeholder="+855 12 345 678"
-                          className="w-full p-3.5 border border-slate-200 rounded-xl text-sm focus:outline-none focus:border-indigo-500"
+
                         />
-                      </div>
+                      </Field>
                     )}
 
                     {activeTab === "sms" && (
-                      <div className="space-y-4">
-                        <div className="space-y-1.5">
-                          <label className="block text-xs font-bold uppercase tracking-wider text-slate-500">
+                      <Stack gap="md">
+                        <Field label={<>
                             Recipient Phone Number
-                          </label>
-                          <input
+                          </>}>
+
+                          <Input
                             type="tel"
                             value={smsNum}
                             onChange={(e) => setSmsNum(e.target.value)}
                             placeholder="+855 12 345 678"
-                            className="w-full p-3.5 border border-slate-200 rounded-xl text-sm focus:outline-none focus:border-indigo-500"
+
                           />
-                        </div>
-                        <div className="space-y-1.5">
-                          <label className="block text-xs font-bold uppercase tracking-wider text-slate-500">
+                        </Field>
+                        <Field label={<>
                             SMS Message Text
-                          </label>
-                          <textarea
+                          </>}>
+
+                          <Textarea
                             rows={3}
                             value={smsMessage}
                             onChange={(e) => setSmsMessage(e.target.value)}
                             placeholder="Type text message content..."
-                            className="w-full p-3.5 border border-slate-200 rounded-xl text-sm focus:outline-none focus:border-indigo-500 resize-y"
+
                           />
-                        </div>
-                      </div>
+                        </Field>
+                      </Stack>
                     )}
 
                     {activeTab === "vcard" && (
-                      <div className="space-y-4">
-                        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                          <div className="space-y-1.5">
-                            <label className="block text-xs font-bold uppercase tracking-wider text-slate-500">
+                      <Stack gap="md">
+                        <Grid columns={2} gap="md">
+                          <Field label={<>
                               First Name
-                            </label>
-                            <input
+                            </>}>
+
+                            <Input
                               type="text"
                               value={vcardFirst}
                               onChange={(e) => setVcardFirst(e.target.value)}
                               placeholder="John"
-                              className="w-full p-3.5 border border-slate-200 rounded-xl text-sm focus:outline-none focus:border-indigo-500"
+
                             />
-                          </div>
-                          <div className="space-y-1.5">
-                            <label className="block text-xs font-bold uppercase tracking-wider text-slate-500">
+                          </Field>
+                          <Field label={<>
                               Last Name
-                            </label>
-                            <input
+                            </>}>
+
+                            <Input
                               type="text"
                               value={vcardLast}
                               onChange={(e) => setVcardLast(e.target.value)}
                               placeholder="Doe"
-                              className="w-full p-3.5 border border-slate-200 rounded-xl text-sm focus:outline-none focus:border-indigo-500"
-                            />
-                          </div>
-                        </div>
 
-                        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                          <div className="space-y-1.5">
-                            <label className="block text-xs font-bold uppercase tracking-wider text-slate-500">
+                            />
+                          </Field>
+                        </Grid>
+
+                        <Grid columns={2} gap="md">
+                          <Field label={<>
                               Company / Organization
-                            </label>
-                            <input
+                            </>}>
+
+                            <Input
                               type="text"
                               value={vcardOrg}
                               onChange={(e) => setVcardOrg(e.target.value)}
                               placeholder="Acme Corp"
-                              className="w-full p-3.5 border border-slate-200 rounded-xl text-sm focus:outline-none focus:border-indigo-500"
+
                             />
-                          </div>
-                          <div className="space-y-1.5">
-                            <label className="block text-xs font-bold uppercase tracking-wider text-slate-500">
+                          </Field>
+                          <Field label={<>
                               Job Title
-                            </label>
-                            <input
+                            </>}>
+
+                            <Input
                               type="text"
                               value={vcardTitle}
                               onChange={(e) => setVcardTitle(e.target.value)}
                               placeholder="Software Architect"
-                              className="w-full p-3.5 border border-slate-200 rounded-xl text-sm focus:outline-none focus:border-indigo-500"
-                            />
-                          </div>
-                        </div>
 
-                        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                          <div className="space-y-1.5">
-                            <label className="block text-xs font-bold uppercase tracking-wider text-slate-500">
+                            />
+                          </Field>
+                        </Grid>
+
+                        <Grid columns={2} gap="md">
+                          <Field label={<>
                               Phone Number
-                            </label>
-                            <input
+                            </>}>
+
+                            <Input
                               type="tel"
                               value={vcardPhone}
                               onChange={(e) => setVcardPhone(e.target.value)}
                               placeholder="+855 12 345 678"
-                              className="w-full p-3.5 border border-slate-200 rounded-xl text-sm focus:outline-none focus:border-indigo-500"
+
                             />
-                          </div>
-                          <div className="space-y-1.5">
-                            <label className="block text-xs font-bold uppercase tracking-wider text-slate-500">
+                          </Field>
+                          <Field label={<>
                               Email Address
-                            </label>
-                            <input
+                            </>}>
+
+                            <Input
                               type="email"
                               value={vcardEmail}
                               onChange={(e) => setVcardEmail(e.target.value)}
                               placeholder="john.doe@example.com"
-                              className="w-full p-3.5 border border-slate-200 rounded-xl text-sm focus:outline-none focus:border-indigo-500"
-                            />
-                          </div>
-                        </div>
 
-                        <div className="space-y-1.5">
-                          <label className="block text-xs font-bold uppercase tracking-wider text-slate-500">
+                            />
+                          </Field>
+                        </Grid>
+
+                        <Field label={<>
                             Website URL
-                          </label>
-                          <input
+                          </>}>
+
+                          <Input
                             type="url"
                             value={vcardUrl}
                             onChange={(e) => setVcardUrl(e.target.value)}
                             placeholder="https://example.com"
-                            className="w-full p-3.5 border border-slate-200 rounded-xl text-sm focus:outline-none focus:border-indigo-500"
-                          />
-                        </div>
 
-                        <div className="space-y-1.5">
-                          <label className="block text-xs font-bold uppercase tracking-wider text-slate-500">
+                          />
+                        </Field>
+
+                        <Field label={<>
                             Office Address
-                          </label>
-                          <input
+                          </>}>
+
+                          <Input
                             type="text"
                             value={vcardAddress}
                             onChange={(e) => setVcardAddress(e.target.value)}
                             placeholder="Preah Monivong Blvd, Phnom Penh"
-                            className="w-full p-3.5 border border-slate-200 rounded-xl text-sm focus:outline-none focus:border-indigo-500"
+
                           />
-                        </div>
-                      </div>
+                        </Field>
+                      </Stack>
                     )}
                   </motion.div>
                 )}
@@ -1125,100 +1065,85 @@ export default function QRCodeGenerator() {
                     className="space-y-6"
                   >
                     {/* Module Shape Config */}
-                    <div className="space-y-3">
-                      <label className="block text-xs font-bold uppercase tracking-wider text-slate-500">
+                    <Stack gap="sm">
+                      <Label >
                         Body Pixel Shape
-                      </label>
+                      </Label>
                       <div className="grid grid-cols-3 gap-3">
                         {[
                           { id: "square", name: "Squares", desc: "Classic block pixels" },
                           { id: "circle", name: "Circles", desc: "Trendy dotted grid" },
                           { id: "rounded", name: "Rounded", desc: "Smooth bubble shape" }
                         ].map((m) => (
-                          <button
+                          <Button variant="option"
                             key={m.id}
                             onClick={() => setModuleShape(m.id)}
-                            className={`p-3 border rounded-xl text-left transition-all ${
-                              moduleShape === m.id
-                                ? "border-indigo-600 bg-indigo-50 text-indigo-900"
-                                : "border-slate-200 hover:border-slate-300 bg-white text-slate-700"
-                            }`}
-                          >
+                            aria-pressed={moduleShape === m.id} align="start" direction="column">
                             <div className="font-semibold text-sm">{m.name}</div>
                             <div className="text-[10px] text-slate-400 mt-0.5">{m.desc}</div>
-                          </button>
+                          </Button>
                         ))}
                       </div>
-                    </div>
+                    </Stack>
 
                     {/* Eye Frame Shape Config */}
-                    <div className="space-y-3">
-                      <label className="block text-xs font-bold uppercase tracking-wider text-slate-500">
+                    <Stack gap="sm">
+                      <Label >
                         Eye Frame Shape (Outer Ring)
-                      </label>
+                      </Label>
                       <div className="grid grid-cols-3 gap-3">
                         {[
                           { id: "square", name: "Sharp Square", desc: "Standard alignment" },
                           { id: "rounded", name: "Smooth Rounded", desc: "Slight corner radius" },
                           { id: "circle", name: "Circular Ring", desc: "Perfect radial circle" }
                         ].map((ef) => (
-                          <button
+                          <Button variant="option"
                             key={ef.id}
                             onClick={() => setEyeFrameShape(ef.id)}
-                            className={`p-3 border rounded-xl text-left transition-all ${
-                              eyeFrameShape === ef.id
-                                ? "border-indigo-600 bg-indigo-50 text-indigo-900"
-                                : "border-slate-200 hover:border-slate-300 bg-white text-slate-700"
-                            }`}
-                          >
+                            aria-pressed={eyeFrameShape === ef.id} align="start" direction="column">
                             <div className="font-semibold text-sm">{ef.name}</div>
                             <div className="text-[10px] text-slate-400 mt-0.5">{ef.desc}</div>
-                          </button>
+                          </Button>
                         ))}
                       </div>
-                    </div>
+                    </Stack>
 
                     {/* Eye Ball Shape Config */}
-                    <div className="space-y-3">
-                      <label className="block text-xs font-bold uppercase tracking-wider text-slate-500">
+                    <Stack gap="sm">
+                      <Label >
                         Eye Ball Shape (Inner Core)
-                      </label>
+                      </Label>
                       <div className="grid grid-cols-3 gap-3">
                         {[
                           { id: "square", name: "Sharp Square", desc: "Pure alignment block" },
                           { id: "rounded", name: "Soft Rounded", desc: "Gentle rounded ball" },
                           { id: "circle", name: "Circular Dot", desc: "Perfect inner circle" }
                         ].map((eb) => (
-                          <button
+                          <Button variant="option"
                             key={eb.id}
                             onClick={() => setEyeBallShape(eb.id)}
-                            className={`p-3 border rounded-xl text-left transition-all ${
-                              eyeBallShape === eb.id
-                                ? "border-indigo-600 bg-indigo-50 text-indigo-900"
-                                : "border-slate-200 hover:border-slate-300 bg-white text-slate-700"
-                            }`}
-                          >
+                            aria-pressed={eyeBallShape === eb.id} align="start" direction="column">
                             <div className="font-semibold text-sm">{eb.name}</div>
                             <div className="text-[10px] text-slate-400 mt-0.5">{eb.desc}</div>
-                          </button>
+                          </Button>
                         ))}
                       </div>
-                    </div>
+                    </Stack>
 
                     {/* Error Correction Level */}
                     <div className="space-y-2 border-t border-slate-100 pt-4">
-                      <div className="flex items-center justify-between">
-                        <label className="block text-xs font-bold uppercase tracking-wider text-slate-500 flex items-center gap-1">
+                      <Toolbar >
+                        <Label >
                           Error Correction Level
                           <span title="Higher level allows scanning even if the QR code is partially damaged or masked by logos"><Info className="w-3.5 h-3.5 text-slate-400" /></span>
-                        </label>
-                        <span className="text-xs font-bold text-indigo-600 uppercase tracking-wider bg-indigo-50 px-2 py-0.5 rounded-md">
+                        </Label>
+                        <span className="text-xs font-bold text-green-600 uppercase tracking-wider bg-lime-50 px-2 py-0.5 rounded-md">
                           {errorCorrection === "L" && "Low (7% recovery)"}
                           {errorCorrection === "M" && "Medium (15% recovery)"}
                           {errorCorrection === "Q" && "Quartile (25% recovery)"}
                           {errorCorrection === "H" && "High (30% recovery)"}
                         </span>
-                      </div>
+                      </Toolbar>
                       <div className="grid grid-cols-4 gap-2">
                         {([
                           { id: "L", name: "Level L" },
@@ -1226,17 +1151,12 @@ export default function QRCodeGenerator() {
                           { id: "Q", name: "Level Q" },
                           { id: "H", name: "Level H" }
                         ] as const).map((ec) => (
-                          <button
+                          <Button variant="option"
                             key={ec.id}
                             onClick={() => setErrorCorrection(ec.id)}
-                            className={`py-2 text-sm font-semibold border rounded-lg transition-all ${
-                              errorCorrection === ec.id
-                                ? "border-indigo-600 bg-indigo-50 text-indigo-700"
-                                : "border-slate-200 hover:border-slate-300 bg-white text-slate-600"
-                            }`}
-                          >
+                            aria-pressed={errorCorrection === ec.id}>
                             {ec.name}
-                          </button>
+                          </Button>
                         ))}
                       </div>
                     </div>
@@ -1253,170 +1173,165 @@ export default function QRCodeGenerator() {
                     className="space-y-6"
                   >
                     {/* Foreground Styling Types */}
-                    <div className="space-y-3">
-                      <label className="block text-xs font-bold uppercase tracking-wider text-slate-500">
+                    <Stack gap="sm">
+                      <Label >
                         Foreground Fill Type
-                      </label>
-                      <div className="flex gap-2">
+                      </Label>
+                      <Stack direction="row" gap="sm">
                         {[
                           { id: "solid", name: "Solid Color" },
                           { id: "gradient", name: "Linear/Radial Gradient" }
                         ].map((t) => (
-                          <button
+                          <Button variant="option"
                             key={t.id}
                             onClick={() => setFgType(t.id)}
-                            className={`flex-1 py-2.5 border rounded-xl text-sm font-semibold transition-all ${
-                              fgType === t.id
-                                ? "border-indigo-600 bg-indigo-50 text-indigo-700"
-                                : "border-slate-200 hover:border-slate-300 bg-white text-slate-600"
-                            }`}
-                          >
+                            aria-pressed={fgType === t.id} grow>
                             {t.name}
-                          </button>
+                          </Button>
                         ))}
-                      </div>
-                    </div>
+                      </Stack>
+                    </Stack>
 
                     {/* Color Pickers */}
                     <div className="space-y-4 border-t border-slate-100 pt-4">
                       {fgType === "solid" ? (
                         <div className="space-y-1.5">
-                          <label className="block text-xs font-bold uppercase tracking-wider text-slate-500">
+                          <Label >
                             Foreground Color
-                          </label>
-                          <div className="flex items-center gap-3">
-                            <input
+                          </Label>
+                          <Stack direction="row" gap="sm" align="center">
+                            <Input
                               type="color"
                               value={fgColor}
                               onChange={(e) => setFgColor(e.target.value)}
-                              className="w-12 h-12 rounded-xl border border-slate-200 cursor-pointer overflow-hidden bg-transparent p-0"
+
                             />
-                            <input
+                            <Input
                               type="text"
                               value={fgColor}
                               onChange={(e) => setFgColor(e.target.value)}
                               placeholder="#000000"
-                              className="p-3 border border-slate-200 rounded-xl text-sm font-mono w-32 focus:outline-none"
+                              font="mono" width="compact"
                             />
-                          </div>
+                          </Stack>
                         </div>
                       ) : (
-                        <div className="space-y-4">
+                        <Stack gap="md">
                           <div className="grid grid-cols-2 gap-4">
                             <div className="space-y-1.5">
-                              <label className="block text-xs font-bold uppercase tracking-wider text-slate-500">
+                              <Label >
                                 Gradient Start
-                              </label>
-                              <div className="flex items-center gap-2">
-                                <input
+                              </Label>
+                              <Stack direction="row" gap="sm" align="center">
+                                <Input
                                   type="color"
                                   value={fgColor}
                                   onChange={(e) => setFgColor(e.target.value)}
-                                  className="w-10 h-10 rounded-lg border border-slate-200 cursor-pointer overflow-hidden p-0"
+
                                 />
-                                <input
+                                <Input
                                   type="text"
                                   value={fgColor}
                                   onChange={(e) => setFgColor(e.target.value)}
-                                  className="p-2 border border-slate-200 rounded-lg text-xs font-mono w-24 focus:outline-none"
+                                  font="mono" width="compact"
                                 />
-                              </div>
+                              </Stack>
                             </div>
                             <div className="space-y-1.5">
-                              <label className="block text-xs font-bold uppercase tracking-wider text-slate-500">
+                              <Label >
                                 Gradient End
-                              </label>
-                              <div className="flex items-center gap-2">
-                                <input
+                              </Label>
+                              <Stack direction="row" gap="sm" align="center">
+                                <Input
                                   type="color"
                                   value={fgColor2}
                                   onChange={(e) => setFgColor2(e.target.value)}
-                                  className="w-10 h-10 rounded-lg border border-slate-200 cursor-pointer overflow-hidden p-0"
+
                                 />
-                                <input
+                                <Input
                                   type="text"
                                   value={fgColor2}
                                   onChange={(e) => setFgColor2(e.target.value)}
-                                  className="p-2 border border-slate-200 rounded-lg text-xs font-mono w-24 focus:outline-none"
+                                  font="mono" width="compact"
                                 />
-                              </div>
+                              </Stack>
                             </div>
                           </div>
 
                           <div className="grid grid-cols-2 gap-4">
-                            <div className="space-y-1.5">
-                              <label className="block text-xs font-bold uppercase tracking-wider text-slate-500">
+                            <Field label={<>
                                 Gradient Shape
-                              </label>
-                              <select
+                              </>}>
+
+                              <Select
                                 value={gradientType}
                                 onChange={(e) => setGradientType(e.target.value)}
-                                className="w-full p-2.5 border border-slate-200 rounded-lg text-sm bg-white"
+
                               >
                                 <option value="linear">Linear Gradient</option>
                                 <option value="radial">Radial Circular</option>
-                              </select>
-                            </div>
+                              </Select>
+                            </Field>
 
                             {gradientType === "linear" && (
                               <div className="space-y-1.5">
-                                <div className="flex items-center justify-between">
-                                  <label className="block text-xs font-bold uppercase tracking-wider text-slate-500">
+                                <Toolbar >
+                                  <Label >
                                     Angle
-                                  </label>
-                                  <span className="text-xs text-indigo-600 font-semibold">{gradientAngle}°</span>
-                                </div>
-                                <input
+                                  </Label>
+                                  <span className="text-xs text-green-600 font-semibold">{gradientAngle}°</span>
+                                </Toolbar>
+                                <Input
                                   type="range"
                                   min="0"
                                   max="360"
                                   value={gradientAngle}
                                   onChange={(e) => setGradientAngle(parseInt(e.target.value))}
-                                  className="w-full accent-indigo-600 h-1 bg-slate-200 rounded-lg appearance-none cursor-pointer"
+
                                 />
                               </div>
                             )}
                           </div>
-                        </div>
+                        </Stack>
                       )}
                     </div>
 
                     {/* Background Color Config */}
                     <div className="space-y-4 border-t border-slate-100 pt-4">
-                      <div className="flex items-center justify-between">
-                        <label className="block text-xs font-bold uppercase tracking-wider text-slate-500">
+                      <Toolbar >
+                        <Label >
                           Background Styling
-                        </label>
-                        <div className="flex items-center gap-2">
-                          <input
+                        </Label>
+                        <Stack direction="row" gap="sm" align="center">
+                          <Input
                             type="checkbox"
                             id="bg-trans"
                             checked={bgTransparent}
                             onChange={(e) => setBgTransparent(e.target.checked)}
-                            className="w-4 h-4 text-indigo-600 cursor-pointer"
+
                           />
-                          <label htmlFor="bg-trans" className="text-xs font-bold uppercase tracking-wider text-slate-500 cursor-pointer">
+                          <Label htmlFor="bg-trans" >
                             Transparent Background
-                          </label>
-                        </div>
-                      </div>
+                          </Label>
+                        </Stack>
+                      </Toolbar>
 
                       {!bgTransparent && (
-                        <div className="flex items-center gap-3">
-                          <input
+                        <Stack direction="row" gap="sm" align="center">
+                          <Input
                             type="color"
                             value={bgColor}
                             onChange={(e) => setBgColor(e.target.value)}
-                            className="w-10 h-10 rounded-lg border border-slate-200 cursor-pointer overflow-hidden p-0"
+
                           />
-                          <input
+                          <Input
                             type="text"
                             value={bgColor}
                             onChange={(e) => setBgColor(e.target.value)}
                             placeholder="#ffffff"
-                            className="p-2 border border-slate-200 rounded-lg text-xs font-mono w-28 focus:outline-none"
+                            font="mono" width="compact"
                           />
-                        </div>
+                        </Stack>
                       )}
                     </div>
                   </motion.div>
@@ -1432,18 +1347,19 @@ export default function QRCodeGenerator() {
                     className="space-y-6"
                   >
                     {/* Logo Overlay Selector Types */}
-                    <div className="space-y-3">
-                      <label className="block text-xs font-bold uppercase tracking-wider text-slate-500">
+                    <Stack gap="sm">
+                      <Label >
                         Logo Center Mode
-                      </label>
-                      <div className="flex gap-2">
+                      </Label>
+                      <Stack direction="row" gap="sm">
                         {[
                           { id: "none", name: "No Logo" },
                           { id: "preset", name: "Brand Preset" },
                           { id: "custom", name: "Upload Image" }
                         ].map((m) => (
-                          <button
+                          <Button variant="option"
                             key={m.id}
+                            aria-pressed={logoType === m.id}
                             onClick={() => {
                               setLogoType(m.id);
                               if (m.id === "none") {
@@ -1454,40 +1370,33 @@ export default function QRCodeGenerator() {
                                 setErrorCorrection("H");
                               }
                             }}
-                            className={`flex-1 py-2.5 border rounded-xl text-sm font-semibold transition-all ${
-                              logoType === m.id
-                                ? "border-indigo-600 bg-indigo-50 text-indigo-700"
-                                : "border-slate-200 hover:border-slate-300 bg-white text-slate-600"
-                            }`}
+                            grow
                           >
                             {m.name}
-                          </button>
+                          </Button>
                         ))}
-                      </div>
-                    </div>
+                      </Stack>
+                    </Stack>
 
                     {/* Logo Details options */}
                     {logoType === "preset" && (
                       <div className="space-y-3 border-t border-slate-100 pt-4">
-                        <label className="block text-xs font-bold uppercase tracking-wider text-slate-500">
+                        <Label >
                           Select Brand Preset
-                        </label>
+                        </Label>
                         <div className="grid grid-cols-3 sm:grid-cols-6 gap-2">
                           {Object.entries(PRESET_LOGOS).map(([key, logo]) => {
                             const isSelected = presetLogo === key;
                             return (
-                              <button
+                              <Button variant="option"
                                 key={key}
                                 onClick={() => setPresetLogo(key)}
-                                className={`p-3 border rounded-xl flex flex-col items-center justify-center gap-1.5 transition-all ${
-                                  isSelected
-                                    ? "border-indigo-600 bg-indigo-50 text-indigo-700"
-                                    : "border-slate-200 hover:border-slate-300 bg-white text-slate-600"
-                                }`}
+                                aria-pressed={isSelected}
+                                direction="column"
                               >
                                 <span dangerouslySetInnerHTML={{ __html: logo.svg }} className="w-5 h-5 block shrink-0" />
                                 <span className="text-[10px] font-semibold">{logo.name}</span>
-                              </button>
+                              </Button>
                             );
                           })}
                         </div>
@@ -1496,26 +1405,23 @@ export default function QRCodeGenerator() {
 
                     {logoType === "custom" && (
                       <div className="space-y-3 border-t border-slate-100 pt-4">
-                        <label className="block text-xs font-bold uppercase tracking-wider text-slate-500">
+                        <Label >
                           Upload Custom Brand Asset (JPG/PNG)
-                        </label>
+                        </Label>
                         {customLogoFile ? (
                           <div className="flex items-center gap-4 p-3 border border-slate-200 bg-slate-50/50 rounded-2xl">
                             <img src={customLogoFile} alt="Preview Logo" className="w-12 h-12 object-cover rounded-xl border border-slate-200 bg-white shadow-sm" />
                             <div className="flex-1 min-w-0">
                               <p className="text-xs text-slate-400 truncate">Asset ready for integration</p>
-                              <button onClick={removeCustomLogo} className="text-xs text-rose-500 font-bold hover:underline mt-0.5">
+                              <Button variant="danger" size="xs" onClick={removeCustomLogo}>
                                 Delete Asset
-                              </button>
+                              </Button>
                             </div>
                           </div>
                         ) : (
-                          <label className="flex flex-col items-center justify-center p-6 border-2 border-dashed border-slate-200 hover:border-indigo-500 rounded-2xl cursor-pointer bg-slate-50/50 hover:bg-slate-50 transition-colors">
-                            <Upload className="w-8 h-8 text-slate-400 mb-2" />
-                            <span className="text-sm font-semibold text-slate-600">Select image file</span>
-                            <span className="text-[10px] text-slate-400 mt-1">Recommended square dimension, up to 2MB</span>
-                            <input type="file" accept="image/*" onChange={handleLogoUpload} className="hidden" />
-                          </label>
+                          <Field label="Select image file" help="Use a square image up to 2MB.">
+                            <Input type="file" accept="image/*" onChange={handleLogoUpload} />
+                          </Field>
                         )}
                       </div>
                     )}
@@ -1524,60 +1430,60 @@ export default function QRCodeGenerator() {
                       <div className="space-y-4 border-t border-slate-100 pt-4">
                         {/* Sizing Slider */}
                         <div className="space-y-1.5">
-                          <div className="flex items-center justify-between">
-                            <label className="block text-xs font-bold uppercase tracking-wider text-slate-500">
+                          <Toolbar >
+                            <Label >
                               Logo Dimension Ratio
-                            </label>
-                            <span className="text-xs text-indigo-600 font-semibold">{logoSize}%</span>
-                          </div>
-                          <input
+                            </Label>
+                            <span className="text-xs text-green-600 font-semibold">{logoSize}%</span>
+                          </Toolbar>
+                          <Input
                             type="range"
                             min="15"
                             max="30"
                             value={logoSize}
                             onChange={(e) => setLogoSize(parseInt(e.target.value))}
-                            className="w-full accent-indigo-600 h-1 bg-slate-200 rounded-lg appearance-none cursor-pointer"
+
                           />
                         </div>
 
                         {/* Shape selectors */}
                         <div className="grid grid-cols-3 gap-2">
-                          <div className="space-y-1">
-                            <label className="block text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                          <Field label={<>
                               Logo Framing Shape
-                            </label>
-                            <select
+                            </>}>
+
+                            <Select
                               value={logoShape}
                               onChange={(e) => setLogoShape(e.target.value)}
-                              className="w-full p-2 border border-slate-200 rounded-lg text-xs bg-white focus:outline-none"
+
                             >
                               <option value="circle">Circular</option>
                               <option value="rounded">Rounded Box</option>
                               <option value="square">Sharp Square</option>
-                            </select>
-                          </div>
-                          <div className="space-y-1">
-                            <label className="block text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                            </Select>
+                          </Field>
+                          <Field label={<>
                               Frame Background
-                            </label>
-                            <input
+                            </>}>
+
+                            <Input
                               type="color"
                               value={logoBgColor}
                               onChange={(e) => setLogoBgColor(e.target.value)}
-                              className="w-full h-8.5 rounded-lg border border-slate-200 cursor-pointer overflow-hidden p-0"
+
                             />
-                          </div>
+                          </Field>
                           <div className="space-y-1">
-                            <label className="block text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                            <Label >
                               Clear Behind Pixels
-                            </label>
+                            </Label>
                             <div className="flex items-center h-8.5 pl-1.5">
-                              <input
+                              <Input
                                 type="checkbox"
                                 id="logo-mask"
                                 checked={logoMask}
                                 onChange={(e) => setLogoMask(e.target.checked)}
-                                className="w-4.5 h-4.5 text-indigo-600 cursor-pointer"
+
                               />
                             </div>
                           </div>
@@ -1588,21 +1494,21 @@ export default function QRCodeGenerator() {
                 )}
               </AnimatePresence>
             </div>
-          </div>
+          </Card>
 
           {/* Right Block - Live Rendering Box & Downloads (5 Columns) */}
-          <div className="lg:col-span-5 bg-white border border-slate-200 rounded-3xl p-6 sm:p-8 shadow-sm flex flex-col items-center justify-between h-full space-y-6">
+          <Card padding="lg" className="lg:col-span-5">
             {/* Showroom visual frame with interactive glow */}
             <div className="relative group w-full flex items-center justify-center p-6 bg-slate-100/70 border border-slate-200/50 rounded-2xl overflow-hidden aspect-square">
               {/* Background gradient grid highlights */}
               <div className="absolute inset-0 z-0 bg-grid-slate-100 opacity-20 pointer-events-none" />
-              <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-48 h-48 bg-indigo-500/10 blur-[60px] rounded-full group-hover:scale-125 transition-transform duration-700 pointer-events-none" />
+              <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-48 h-48 bg-lime-500/10 blur-[60px] rounded-full group-hover:scale-125 transition-transform duration-700 pointer-events-none" />
 
               <div className="relative z-10 w-full max-w-[260px] aspect-square rounded-2xl bg-white p-4 shadow-xl border border-slate-200/30 group-hover:-translate-y-1 transition-all duration-300">
                 <canvas ref={canvasRef} className="w-full h-full object-contain rounded-lg" />
                 {loading && (
                   <div className="absolute inset-0 bg-white/70 backdrop-blur-xs flex items-center justify-center rounded-2xl">
-                    <RefreshCw className="w-8 h-8 text-indigo-600 animate-spin" />
+                    <RefreshCw className="w-8 h-8 text-green-600 animate-spin" />
                   </div>
                 )}
               </div>
@@ -1614,47 +1520,39 @@ export default function QRCodeGenerator() {
               <div className="space-y-1.5">
                 <div className="flex items-center justify-between text-xs font-bold text-slate-500 uppercase tracking-wider">
                   <span>Export Resolution</span>
-                  <span className="text-indigo-600 font-bold">{qrSize} × {qrSize} px</span>
+                  <span className="text-green-600 font-bold">{qrSize} × {qrSize} px</span>
                 </div>
                 <div className="grid grid-cols-4 gap-2">
                   {[256, 512, 1024, 2048].map((size) => (
-                    <button
+                    <Button variant="option"
                       key={size}
                       onClick={() => setQrSize(size)}
-                      className={`py-1.5 text-xs font-bold border rounded-lg transition-all ${
-                        qrSize === size
-                          ? "border-indigo-600 bg-indigo-50 text-indigo-700"
-                          : "border-slate-200 hover:border-slate-300 bg-white text-slate-500"
-                      }`}
-                    >
+                            aria-pressed={qrSize === size}>
                       {size}px
-                    </button>
+                    </Button>
                   ))}
                 </div>
               </div>
 
               {/* Action Buttons Panel */}
               <div className="grid grid-cols-2 gap-3 pt-2">
-                <button
+                <Button variant="primary"
                   onClick={downloadPNG}
-                  className="px-4 py-3 bg-slate-900 text-white rounded-xl text-xs font-bold hover:bg-slate-800 transition-all flex items-center justify-center gap-2 group cursor-pointer"
                 >
                   <Download className="w-4 h-4 group-hover:-translate-y-0.5 transition-transform" />
                   Download PNG
-                </button>
-                <button
+                </Button>
+                <Button variant="secondary"
                   onClick={downloadSVG}
-                  className="px-4 py-3 border border-slate-200 text-slate-800 rounded-xl text-xs font-bold hover:bg-slate-50 transition-all flex items-center justify-center gap-2 cursor-pointer"
                 >
                   <Download className="w-4 h-4" />
                   Download SVG
-                </button>
+                </Button>
               </div>
 
               <div className="grid grid-cols-2 gap-3 border-t border-slate-100 pt-4">
-                <button
+                <Button variant="secondary"
                   onClick={copyImage}
-                  className="px-4 py-2.5 border border-slate-200 text-slate-700 rounded-xl text-[11px] font-bold hover:bg-slate-50 transition-all flex items-center justify-center gap-1.5 cursor-pointer"
                 >
                   {copied ? (
                     <>
@@ -1667,10 +1565,9 @@ export default function QRCodeGenerator() {
                       Copy PNG Image
                     </>
                   )}
-                </button>
-                <button
+                </Button>
+                <Button variant="secondary"
                   onClick={copySVGMarkup}
-                  className="px-4 py-2.5 border border-slate-200 text-slate-700 rounded-xl text-[11px] font-bold hover:bg-slate-50 transition-all flex items-center justify-center gap-1.5 cursor-pointer"
                 >
                   {copiedSVG ? (
                     <>
@@ -1683,52 +1580,18 @@ export default function QRCodeGenerator() {
                       Copy SVG Markup
                     </>
                   )}
-                </button>
+                </Button>
               </div>
+              {copyStatus && <Alert>{copyStatus}</Alert>}
             </div>
-          </div>
+          </Card>
         </div>
 
-        {/* Feature Highlights Grid */}
-        <div className="border-t border-slate-200 pt-12">
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-            <div className="flex gap-4 items-start">
-              <div className="w-10 h-10 bg-indigo-50 border border-indigo-100 text-indigo-600 rounded-xl flex items-center justify-center shrink-0">
-                <Sparkles className="w-5 h-5" />
-              </div>
-              <div>
-                <h3 className="text-sm font-bold text-slate-900 mb-1">Dynamic Rendering System</h3>
-                <p className="text-xs text-slate-500 leading-relaxed">
-                  Real-time high-fidelity Canvas updates ensure all curves, dots, and eyeball alignments recalculate instantly as you adjust dimensions or values.
-                </p>
-              </div>
-            </div>
-
-            <div className="flex gap-4 items-start">
-              <div className="w-10 h-10 bg-indigo-50 border border-indigo-100 text-indigo-600 rounded-xl flex items-center justify-center shrink-0">
-                <Palette className="w-5 h-5" />
-              </div>
-              <div>
-                <h3 className="text-sm font-bold text-slate-900 mb-1">Gradient-Mapping Fills</h3>
-                <p className="text-xs text-slate-500 leading-relaxed">
-                  Inject modern digital vibes. Map dual-color gradients in linear or radial layouts with custom angle offsets across the entire grid module.
-                </p>
-              </div>
-            </div>
-
-            <div className="flex gap-4 items-start">
-              <div className="w-10 h-10 bg-indigo-50 border border-indigo-100 text-indigo-600 rounded-xl flex items-center justify-center shrink-0">
-                <UserCheck className="w-5 h-5" />
-              </div>
-              <div>
-                <h3 className="text-sm font-bold text-slate-900 mb-1">VCard & vCal Standard Compatibility</h3>
-                <p className="text-xs text-slate-500 leading-relaxed">
-                  Generated code adheres fully to standard parsing specifications for Wi-Fi tags, mailto structures, and vCard schema formats for perfect hardware detection.
-                </p>
-              </div>
-            </div>
-          </div>
-        </div>
+        <Grid columns={3}>
+          <Panel title="Live rendering" icon={<Sparkles />} description="See shape, color, and size adjustments as you make them." />
+          <Panel title="Gradient fills" icon={<Palette />} description="Use solid colors or linear and radial gradients." />
+          <Panel title="Standard formats" icon={<UserCheck />} description="Create Wi-Fi, email, contact, and calendar QR payloads." />
+        </Grid>
       </div>
     </Layout>
   );

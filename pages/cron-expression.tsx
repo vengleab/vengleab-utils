@@ -12,6 +12,7 @@ import {
   Globe,
 } from 'lucide-react';
 import Layout from '../components/Layout';
+import { PageHeader, Button, Input, Select, Card, Stack, Label, Text, Grid, Panel, Alert, InputGroup, Field } from '../components/ui';
 import PageContext from '../contexts/page';
 import { PAGE } from '../constants/PageURL';
 import { parseCron } from '../utils/cron';
@@ -70,6 +71,7 @@ export default function CronExpressionParser() {
   const [timezone, setTimezone] = useState('UTC');
   const [detectedTz, setDetectedTz] = useState('');
   const [copied, setCopied] = useState(false);
+  const [copyError, setCopyError] = useState(false);
   const [activeTab, setActiveTab] = useState('presets'); // presets | builder
 
   // Builder states
@@ -143,10 +145,15 @@ export default function CronExpressionParser() {
     CronStorage.set('cronExpression', newExpr);
   };
 
-  const copyToClipboard = () => {
-    navigator.clipboard.writeText(expression);
-    setCopied(true);
-    setTimeout(() => setCopied(false), 2000);
+  const copyToClipboard = async () => {
+    try {
+      await navigator.clipboard.writeText(expression);
+      setCopyError(false);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
+    } catch {
+      setCopyError(true);
+    }
   };
 
   const result = parseCron(expression, timezone);
@@ -159,132 +166,114 @@ export default function CronExpressionParser() {
           animate={{ opacity: 1, y: 0 }}
           className="max-w-6xl mx-auto"
         >
-          {/* Header */}
-          <div className="mb-8">
-            <h1 className="text-3xl font-bold text-slate-900 tracking-tight flex items-center gap-3">
-              <div className="p-2 bg-orange-100 rounded-xl">
-                <Clock className="w-6 h-6 text-orange-600" />
-              </div>
-              Cron Expression Parser & Generator
-            </h1>
-            <p className="mt-2 text-slate-500 max-w-2xl">
-              Parse cron expressions into human-readable text, verify their schedule execution dates across timezones, and build custom expressions visually.
-            </p>
-          </div>
+          <PageHeader title="Cron Expression Parser & Generator" description="Parse cron expressions, check upcoming runs across time zones, and build schedules visually." />
 
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
 
             {/* Input & Form Builder */}
             <div className="lg:col-span-2 space-y-6">
-              <div className="bg-white rounded-3xl shadow-sm border border-slate-200 p-6 sm:p-8 relative overflow-hidden">
-                <div className="absolute top-0 left-0 w-full h-1.5 bg-gradient-to-r from-orange-500 to-amber-500" />
+              <Card className="relative" padding="md" variant="accented">
+
 
                 {/* Main Input & Timezone Selector */}
-                <div className="space-y-4">
+                <Stack gap="md">
                   <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-                    <label className="text-xs font-bold text-slate-700 uppercase tracking-wider block">
+                    <Label htmlFor="cron-expression" >
                       Cron Expression
-                    </label>
+                    </Label>
                     <div className="flex items-center gap-2">
-                      <Globe className="w-4 h-4 text-slate-400 shrink-0" />
+                      <Globe className="w-4 h-4 text-slate-500 shrink-0" />
                       <span className="text-xs font-medium text-slate-500 shrink-0">Timezone:</span>
-                      <select
+                      <Select
+                        aria-label="Timezone"
                         value={timezone}
                         onChange={(e) => handleTimezoneChange(e.target.value)}
-                        className="h-9 px-3 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold text-slate-700 focus:outline-none focus:border-orange-500 cursor-pointer shadow-2xs transition-colors"
+                        width="auto"
                       >
                         {TIMEZONE_OPTIONS.map((tz) => (
                           <option key={tz.value} value={tz.value}>
                             {tz.value === 'local' && detectedTz ? `Local (${detectedTz})` : tz.label}
                           </option>
                         ))}
-                      </select>
+                      </Select>
                     </div>
                   </div>
 
-                  <div className="relative flex items-center">
-                    <input
+                  <InputGroup>
+                    <Input
+                      id="cron-expression"
                       type="text"
                       value={expression}
                       onChange={(e) => handleExpressionChange(e.target.value)}
                       placeholder="e.g. */15 9-17 * * 1-5"
-                      className="w-full h-14 pl-5 pr-16 bg-slate-50 border-2 border-slate-100 rounded-2xl font-mono text-lg font-medium text-slate-800 focus:outline-none focus:border-orange-500 transition-colors"
+                      font="mono"
                       spellCheck={false}
                     />
-                    <button
+                    <Button variant="toolbar" size="icon"
                       onClick={copyToClipboard}
-                      className={`absolute right-3 p-2.5 rounded-xl transition-all border ${
-                        copied
-                          ? 'bg-emerald-50 text-emerald-600 border-emerald-200'
-                          : 'bg-white text-slate-400 hover:text-orange-600 hover:bg-orange-50 border-slate-200 hover:border-orange-200'
-                      }`}
-                      title="Copy Expression"
+                      selected={copied}
+
+                      aria-label={copied ? "Copied expression" : "Copy expression"}
+                      title={copied ? "Copied" : "Copy expression"}
                     >
                       {copied ? <Check className="w-4 h-4" /> : <Copy className="w-4 h-4" />}
-                    </button>
-                  </div>
-                </div>
+                    </Button>
+                  </InputGroup>
+                  <Text role="status" variant="caption" tone="muted">{copyError ? "Could not copy. Select the expression and copy it manually." : copied ? "Expression copied." : "Enter five cron fields, or choose a preset below."}</Text>
+                </Stack>
 
                 {/* Switcher Tab */}
                 <div className="flex border-b border-slate-100 mt-8 mb-6">
-                  <button
+                  <Button variant="tab"
                     onClick={() => setActiveTab('presets')}
-                    className={`pb-3 font-semibold text-sm px-4 border-b-2 transition-all flex items-center gap-2 ${
-                      activeTab === 'presets'
-                        ? 'border-orange-500 text-orange-600'
-                        : 'border-transparent text-slate-400 hover:text-slate-600'
-                    }`}
+                    selected={activeTab === 'presets'}
+                    aria-pressed={activeTab === 'presets'}
                   >
                     <Layers className="w-4 h-4" />
                     Presets
-                  </button>
-                  <button
+                  </Button>
+                  <Button variant="tab"
                     onClick={() => setActiveTab('builder')}
-                    className={`pb-3 font-semibold text-sm px-4 border-b-2 transition-all flex items-center gap-2 ${
-                      activeTab === 'builder'
-                        ? 'border-orange-500 text-orange-600'
-                        : 'border-transparent text-slate-400 hover:text-slate-600'
-                    }`}
+                    selected={activeTab === 'builder'}
+                    aria-pressed={activeTab === 'builder'}
                   >
                     <Sliders className="w-4 h-4" />
                     Interactive Generator
-                  </button>
+                  </Button>
                 </div>
 
                 {/* Presets List */}
                 {activeTab === 'presets' && (
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <Grid columns={2} gap="md">
                     {PRESETS.map((preset) => (
-                      <button
+                      <Button variant="option"
                         key={preset.name}
                         onClick={() => handleExpressionChange(preset.value)}
-                        className={`flex flex-col items-start p-4 rounded-2xl border text-left transition-all ${
-                          expression === preset.value
-                            ? 'bg-orange-50/50 border-orange-200 shadow-sm'
-                            : 'bg-white border-slate-100 hover:border-orange-200 hover:bg-slate-50/30'
-                        }`}
+                        selected={expression === preset.value}
+                        aria-pressed={expression === preset.value}
+                        align="start" direction="column"
                       >
                         <span className="font-semibold text-sm text-slate-800">{preset.name}</span>
-                        <span className="font-mono text-xs text-slate-400 mt-1">{preset.value}</span>
-                      </button>
+                        <span className="font-mono text-xs text-slate-500 mt-1">{preset.value}</span>
+                      </Button>
                     ))}
-                  </div>
+                  </Grid>
                 )}
 
                 {/* Custom Builder */}
                 {activeTab === 'builder' && (
-                  <div className="space-y-6">
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <Stack gap="lg">
+                    <Grid columns={2} gap="md">
 
                       {/* Minute Field */}
-                      <div className="space-y-2">
-                        <label className="text-xs font-bold text-slate-500 uppercase tracking-wider block">
-                          Minute
-                        </label>
-                        <select
+                      <Field label={<>Minute
+                        </>}>
+
+                        <Select
+                          aria-label="Minute"
                           value={builderMinute}
                           onChange={(e) => updateExpressionFromBuilder('minute', e.target.value)}
-                          className="w-full h-11 px-3 bg-slate-50 border border-slate-200 rounded-xl text-slate-700 text-sm focus:outline-none focus:border-orange-500"
+
                         >
                           <option value="*">Every minute (*)</option>
                           <option value="*/2">Every 2 minutes (*/2)</option>
@@ -294,18 +283,18 @@ export default function CronExpressionParser() {
                           <option value="*/30">Every 30 minutes (*/30)</option>
                           <option value="0">At minute :00</option>
                           <option value="30">At minute :30</option>
-                        </select>
-                      </div>
+                        </Select>
+                      </Field>
 
                       {/* Hour Field */}
-                      <div className="space-y-2">
-                        <label className="text-xs font-bold text-slate-500 uppercase tracking-wider block">
-                          Hour
-                        </label>
-                        <select
+                      <Field label={<>Hour
+                        </>}>
+
+                        <Select
+                          aria-label="Hour"
                           value={builderHour}
                           onChange={(e) => updateExpressionFromBuilder('hour', e.target.value)}
-                          className="w-full h-11 px-3 bg-slate-50 border border-slate-200 rounded-xl text-slate-700 text-sm focus:outline-none focus:border-orange-500"
+
                         >
                           <option value="*">Every hour (*)</option>
                           <option value="*/2">Every 2 hours (*/2)</option>
@@ -317,53 +306,53 @@ export default function CronExpressionParser() {
                           <option value="9">At 9:00 AM</option>
                           <option value="12">At 12:00 PM</option>
                           <option value="18">At 6:00 PM</option>
-                        </select>
-                      </div>
+                        </Select>
+                      </Field>
 
                       {/* Day of Month */}
-                      <div className="space-y-2">
-                        <label className="text-xs font-bold text-slate-500 uppercase tracking-wider block">
-                          Day of Month
-                        </label>
-                        <select
+                      <Field label={<>Day of Month
+                        </>}>
+
+                        <Select
+                          aria-label="Day of month"
                           value={builderDom}
                           onChange={(e) => updateExpressionFromBuilder('dom', e.target.value)}
-                          className="w-full h-11 px-3 bg-slate-50 border border-slate-200 rounded-xl text-slate-700 text-sm focus:outline-none focus:border-orange-500"
+
                         >
                           <option value="*">Every day of month (*)</option>
                           <option value="1">On the 1st day of the month</option>
                           <option value="15">On the 15th day of the month</option>
                           <option value="*/2">Every even day (*/2)</option>
-                        </select>
-                      </div>
+                        </Select>
+                      </Field>
 
                       {/* Month */}
-                      <div className="space-y-2">
-                        <label className="text-xs font-bold text-slate-500 uppercase tracking-wider block">
-                          Month
-                        </label>
-                        <select
+                      <Field label={<>Month
+                        </>}>
+
+                        <Select
+                          aria-label="Month"
                           value={builderMonth}
                           onChange={(e) => updateExpressionFromBuilder('month', e.target.value)}
-                          className="w-full h-11 px-3 bg-slate-50 border border-slate-200 rounded-xl text-slate-700 text-sm focus:outline-none focus:border-orange-500"
+
                         >
                           <option value="*">Every month (*)</option>
                           <option value="*/3">Every quarter (*/3)</option>
                           <option value="1">January only</option>
                           <option value="6">June only</option>
                           <option value="12">December only</option>
-                        </select>
-                      </div>
+                        </Select>
+                      </Field>
 
                       {/* Day of Week */}
-                      <div className="space-y-2 sm:col-span-2">
-                        <label className="text-xs font-bold text-slate-500 uppercase tracking-wider block">
-                          Day of Week
-                        </label>
-                        <select
+                      <Field label={<>Day of Week
+                        </>}>
+
+                        <Select
+                          aria-label="Day of week"
                           value={builderDow}
                           onChange={(e) => updateExpressionFromBuilder('dow', e.target.value)}
-                          className="w-full h-11 px-3 bg-slate-50 border border-slate-200 rounded-xl text-slate-700 text-sm focus:outline-none focus:border-orange-500"
+
                         >
                           <option value="*">Every day of the week (*)</option>
                           <option value="1-5">Weekdays only (Monday-Friday)</option>
@@ -371,32 +360,28 @@ export default function CronExpressionParser() {
                           <option value="0">Sundays only</option>
                           <option value="1">Mondays only</option>
                           <option value="5">Fridays only</option>
-                        </select>
-                      </div>
+                        </Select>
+                      </Field>
 
-                    </div>
-                  </div>
+                    </Grid>
+                  </Stack>
                 )}
 
-              </div>
+              </Card>
             </div>
 
             {/* Results Sidebar */}
-            <div className="space-y-6">
+            <Stack gap="lg">
 
               {/* Output Description */}
-              <div className="bg-white rounded-3xl shadow-sm border border-slate-200 p-6 relative overflow-hidden">
-                <div className="absolute top-0 left-0 w-full h-1 bg-orange-500" />
-                <h3 className="text-sm font-bold text-slate-800 mb-4 uppercase tracking-wider flex items-center gap-2">
-                  <Play className="w-4 h-4 text-orange-500 shrink-0" />
-                  Description
-                </h3>
+              <Panel className="relative" padding="md" variant="accented" title={<><Play className="w-4 h-4 text-lime-500 shrink-0" />Description
+                </>}>
+
+
 
                 {result.isValid && result.explanation ? (
-                  <div className="space-y-4">
-                    <div className="p-4 bg-orange-50/50 border border-orange-100 rounded-2xl text-slate-800 leading-relaxed font-medium">
-                      {result.explanation.summary}
-                    </div>
+                  <Stack gap="md">
+                    <Alert tone="success">{result.explanation.summary}</Alert>
 
                     {/* Breakdown */}
                     <div className="space-y-2 pt-2 border-t border-slate-100 text-xs text-slate-600">
@@ -421,36 +406,34 @@ export default function CronExpressionParser() {
                         <span className="font-mono text-slate-800">{result.explanation.fields.dayOfWeek}</span>
                       </div>
                     </div>
-                  </div>
+                  </Stack>
                 ) : (
-                  <div className="p-4 bg-rose-50 border border-rose-100 rounded-2xl text-rose-700 text-sm font-medium">
-                    {result.error}
-                  </div>
+                  <Alert tone={expression.trim() ? "danger" : "info"}>{expression.trim() ? result.error : "Enter a cron expression to see its schedule."}</Alert>
                 )}
-              </div>
+              </Panel>
 
               {/* Next Executions */}
               {result.isValid && result.nextRuns && (
-                <div className="bg-white rounded-3xl shadow-sm border border-slate-200 p-6 relative overflow-hidden">
-                  <div className="absolute top-0 left-0 w-full h-1 bg-amber-500" />
+                <Card className="relative" padding="md" variant="accented">
+
                   <div className="flex items-center justify-between mb-2 flex-wrap gap-2">
-                    <h3 className="text-sm font-bold text-slate-800 uppercase tracking-wider flex items-center gap-2">
-                      <Calendar className="w-4 h-4 text-amber-500 shrink-0" />
+                    <Text as="h3" variant="label" className="flex items-center gap-2">
+                      <Calendar className="w-4 h-4 text-lime-500 shrink-0" />
                       Next execution runs
-                    </h3>
-                    <div className="flex items-center gap-1.5 text-[11px] font-mono text-amber-800 bg-amber-50 px-2.5 py-1 rounded-lg border border-amber-200/80 font-semibold shadow-2xs">
-                      <Globe className="w-3.5 h-3.5 text-amber-600 shrink-0" />
+                    </Text>
+                    <div className="flex items-center gap-1.5 text-[11px] font-mono text-lime-800 bg-lime-50 px-2.5 py-1 rounded-lg border border-lime-200/80 font-semibold shadow-2xs">
+                      <Globe className="w-3.5 h-3.5 text-lime-600 shrink-0" />
                       {timezone === 'local' ? (detectedTz ? `Local (${detectedTz})` : 'Local Time') : timezone}
                     </div>
                   </div>
 
-                  <p className="text-[11px] text-slate-400 mb-4 leading-normal">
+                  <Text variant="caption" tone="muted" className="mb-4">
                     {timezone === 'UTC'
                       ? 'Server schedules run in UTC. Converted to your local browser time below.'
                       : timezone === 'local'
                       ? 'Evaluated in your local browser timezone.'
                       : `Evaluated in ${timezone}.`}
-                  </p>
+                  </Text>
 
                   <div className="space-y-3 font-mono text-xs">
                     {result.nextRuns.map((runDate, idx) => {
@@ -503,12 +486,12 @@ export default function CronExpressionParser() {
                       return (
                         <div
                           key={idx}
-                          className="p-3 bg-slate-50 rounded-xl text-slate-700 border border-slate-100 hover:border-amber-200 transition-colors space-y-2"
+                          className="p-3 bg-slate-50 rounded-xl text-slate-700 border border-slate-100 hover:border-lime-200 transition-colors space-y-2"
                         >
                           {/* Primary Execution Time */}
                           <div className="flex items-center justify-between gap-2 flex-wrap">
                             <div className="flex items-center gap-2">
-                              <span className="text-[10px] text-amber-500 font-bold w-4">{idx + 1}.</span>
+                              <span className="text-[10px] text-lime-500 font-bold w-4">{idx + 1}.</span>
                               <span className="font-medium text-slate-800">{dateStr}</span>
                             </div>
                             <span className="font-bold text-slate-900 bg-white border border-slate-200 px-2 py-0.5 rounded shadow-2xs">
@@ -519,8 +502,8 @@ export default function CronExpressionParser() {
                           {/* Converted Local Time Equivalent */}
                           {isDifferentFromLocal && (
                             <div className="flex items-center justify-between pt-1.5 border-t border-slate-200/50 text-[11px]">
-                              <span className="text-slate-400 font-normal">Local ({detectedTz}):</span>
-                              <span className="font-semibold text-amber-700 bg-amber-50 px-2 py-0.5 rounded border border-amber-100">
+                              <span className="text-slate-500 font-normal">Local ({detectedTz}):</span>
+                              <span className="font-semibold text-lime-700 bg-lime-50 px-2 py-0.5 rounded border border-lime-100">
                                 {localDateStr}, {localTimeStr}
                               </span>
                             </div>
@@ -529,7 +512,7 @@ export default function CronExpressionParser() {
                           {/* Converted UTC Time Equivalent */}
                           {timezone === 'local' && (
                             <div className="flex items-center justify-between pt-1.5 border-t border-slate-200/50 text-[11px]">
-                              <span className="text-slate-400 font-normal">UTC Server Equivalent:</span>
+                              <span className="text-slate-500 font-normal">UTC Server Equivalent:</span>
                               <span className="font-semibold text-slate-600 bg-white px-2 py-0.5 rounded border border-slate-200">
                                 {utcTimeStr}
                               </span>
@@ -539,33 +522,31 @@ export default function CronExpressionParser() {
                       );
                     })}
                   </div>
-                </div>
+                </Card>
               )}
 
               {/* Cheatsheet */}
-              <div className="bg-white rounded-3xl shadow-sm border border-slate-200 p-6 relative overflow-hidden">
-                <div className="absolute top-0 left-0 w-full h-1 bg-slate-400" />
-                <h3 className="text-sm font-bold text-slate-800 mb-4 uppercase tracking-wider flex items-center gap-2">
-                  <BookOpen className="w-4 h-4 text-slate-500 shrink-0" />
-                  Cheat Sheet
-                </h3>
+              <Panel className="relative" padding="md" variant="accented" title={<><BookOpen className="w-4 h-4 text-slate-500 shrink-0" />Cheat Sheet
+                </>}>
 
-                <div className="space-y-3">
+
+
+                <Stack gap="sm">
                   {CHEATSHEET.map((row) => (
                     <div key={row.field} className="text-xs border-b border-slate-100 pb-2 last:border-b-0 last:pb-0">
                       <div className="flex justify-between font-bold text-slate-700">
                         <span>{row.field}</span>
                         <span className="font-mono text-slate-500">{row.values}</span>
                       </div>
-                      <div className="text-[10px] text-slate-400 mt-0.5 font-mono">
+                      <div className="text-[10px] text-slate-500 mt-0.5 font-mono">
                         Allowed: {row.special}
                       </div>
                     </div>
                   ))}
-                </div>
-              </div>
+                </Stack>
+              </Panel>
 
-            </div>
+            </Stack>
 
           </div>
         </motion.div>

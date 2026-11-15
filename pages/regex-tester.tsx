@@ -1,20 +1,7 @@
+import { PageHeader, Alert, InputGroup, Button, Input, Textarea, Label, Stack, Card, Text, Toolbar, Panel, Field } from '../components/ui';
 import React, { useState, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import {
-  Regex,
-  Copy,
-  Check,
-  Info,
-  AlertTriangle,
-  ChevronDown,
-  ChevronUp,
-  Sparkles,
-  BookOpen,
-  Cpu,
-  Activity,
-  X,
-  Code
-} from "lucide-react";
+import { Copy, Check, ChevronDown, ChevronUp, Sparkles, BookOpen, Cpu, Activity, Code } from "lucide-react";
 import Layout from "../components/Layout";
 import PageContext from "../contexts/page";
 import { PAGE } from "../constants/PageURL";
@@ -115,6 +102,7 @@ export default function RegExTester() {
   const [activePreset, setActivePreset] = useState("Email Address");
   const [cheatsheetOpen, setCheatsheetOpen] = useState<Record<string, boolean>>({});
   const [copied, setCopied] = useState(false);
+  const [copyError, setCopyError] = useState("");
 
   // Load from local storage on mount
   useEffect(() => {
@@ -168,11 +156,15 @@ export default function RegExTester() {
     }));
   };
 
-  const copyToClipboard = () => {
-    const fullRegex = `/${pattern}/${flags}`;
-    navigator.clipboard.writeText(fullRegex);
-    setCopied(true);
-    setTimeout(() => setCopied(false), 2000);
+  const copyToClipboard = async () => {
+    setCopyError("");
+    try {
+      await navigator.clipboard.writeText(`/${pattern}/${flags}`);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
+    } catch {
+      setCopyError("Could not copy the expression. Please copy it manually.");
+    }
   };
 
   // Compile and evaluate regex safely with performance tracking
@@ -243,7 +235,7 @@ export default function RegExTester() {
       elements.push(
         <span
           key={`match-${idx}`}
-          className="relative group bg-sky-100 text-sky-950 border-b-2 border-sky-500 rounded-sm px-0.5 font-medium transition-all hover:bg-sky-200 cursor-pointer"
+          className="relative group bg-lime-100 text-green-950 border-b-2 border-lime-500 rounded-sm px-0.5 font-medium transition-all hover:bg-lime-200 cursor-pointer"
         >
           {matchedString || <span className="text-slate-400 italic text-[10px]">[zero-width]</span>}
 
@@ -272,51 +264,25 @@ export default function RegExTester() {
           animate={{ opacity: 1, y: 0 }}
           className="max-w-7xl mx-auto"
         >
-          {/* Header */}
-          <div className="mb-8 flex flex-col md:flex-row md:items-center justify-between gap-4">
-            <div>
-              <h1 className="text-3xl font-bold text-slate-900 tracking-tight flex items-center gap-3">
-                <div className="p-2 bg-sky-100 rounded-xl">
-                  <Regex className="w-6 h-6 text-sky-600" />
-                </div>
-                RegEx Tester
-              </h1>
-            </div>
-
-            <div className="flex gap-2">
-              <button
-                onClick={copyToClipboard}
-                disabled={!!error || !pattern}
-                className={`flex items-center gap-2 px-4 py-2.5 rounded-xl border font-medium text-sm transition-all ${copied
-                    ? "bg-emerald-50 text-emerald-600 border-emerald-200 shadow-sm"
-                    : "bg-white text-slate-700 hover:text-sky-600 hover:bg-sky-50 border-slate-200 hover:border-sky-200 shadow-sm"
-                  }`}
-              >
-                {copied ? <Check className="w-4 h-4" /> : <Copy className="w-4 h-4" />}
-                {copied ? "Copied" : "Copy Expression"}
-              </button>
-            </div>
-          </div>
+          <PageHeader title="RegEx Tester" description="Build expressions, test sample text, and inspect matching groups.">
+            <Button variant="secondary" onClick={copyToClipboard} disabled={!!error || !pattern} icon={copied ? <Check /> : <Copy />}>{copied ? "Copied" : "Copy expression"}</Button>
+          </PageHeader>
 
           {/* Preset templates section */}
           <div className="mb-6">
             <span className="text-xs font-bold text-slate-400 uppercase tracking-widest block mb-3">
               Common RegEx Templates
             </span>
-            <div className="flex flex-wrap gap-2">
+            <Stack direction="row" gap="sm" wrap>
               {PRESETS.map((preset: typeof PRESETS[number]) => (
-                <button
+                <Button variant="option" size="sm"
                   key={preset.name}
-                  onClick={() => applyPreset(preset)}
-                  className={`px-4 py-2 rounded-xl text-xs font-semibold border transition-all ${activePreset === preset.name
-                      ? "bg-sky-600 text-white border-sky-600 shadow-md shadow-sky-600/15 scale-95"
-                      : "bg-white text-slate-600 border-slate-200 hover:border-sky-300 hover:text-sky-600 shadow-sm"
-                    }`}
+                  onClick={() => applyPreset(preset)} aria-pressed={activePreset === preset.name}
                 >
                   {preset.name}
-                </button>
+                </Button>
               ))}
-            </div>
+            </Stack>
           </div>
 
           {/* Main Grid Layout */}
@@ -324,105 +290,85 @@ export default function RegExTester() {
             {/* Editor & Visualizer Panel */}
             <div className="lg:col-span-2 space-y-6">
               {/* Regex Builder Card */}
-              <div className="bg-white rounded-3xl shadow-sm border border-slate-200 p-6 relative overflow-hidden">
-                <div className="absolute top-0 left-0 w-full h-1.5 bg-gradient-to-r from-sky-500 to-indigo-500" />
+              <Card padding="lg">
 
-                <h2 className="text-sm font-bold text-slate-700 uppercase tracking-wider mb-4">
+                <Text as="h2" variant="heading">
                   Regular Expression
-                </h2>
+                </Text>
 
-                <div className="space-y-4">
+                <Stack gap="md">
                   {/* Pattern input assembly */}
-                  <div className="flex items-center bg-slate-50 border border-slate-200 rounded-2xl p-1.5 focus-within:ring-2 focus-within:ring-sky-500/20 focus-within:border-sky-500 transition-all shadow-sm">
+                  <InputGroup>
                     <span className="px-3 text-slate-400 font-mono text-xl select-none">/</span>
-                    <input
+                    <Input
                       type="text"
+                      aria-label="Regular expression pattern"
+                      aria-invalid={!!error}
+                      aria-describedby={error ? "regex-error" : undefined}
                       value={pattern}
                       onChange={(e) => updatePattern(e.target.value)}
                       placeholder="([a-zA-Z0-9]+)"
-                      className="flex-1 bg-transparent border-0 outline-none text-slate-800 placeholder:text-slate-400 font-mono text-base md:text-lg py-2.5"
+                      font="mono" grow
                     />
                     <span className="px-2 text-slate-400 font-mono text-xl select-none">/</span>
-                    <input
+                    <Input
                       type="text"
+                      aria-label="Regular expression flags"
+                      aria-invalid={!!error}
+                      aria-describedby={error ? "regex-error" : undefined}
                       value={flags}
                       onChange={(e) => updateFlags(e.target.value)}
                       placeholder="flags"
-                      className="w-16 bg-white border border-slate-200 rounded-xl py-2 px-2 text-center text-slate-700 font-mono text-base placeholder:text-slate-300 outline-none focus:border-sky-500"
+                      font="mono" width="compact"
                       title="Flags: g (global), i (case insensitive), m (multiline), s (dotAll), u (unicode), y (sticky)"
                     />
-                  </div>
+                  </InputGroup>
 
-                  {/* Error banner indicator */}
-                  <AnimatePresence mode="wait">
-                    {error ? (
-                      <motion.div
-                        initial={{ opacity: 0, y: -5 }}
-                        animate={{ opacity: 1, y: 0 }}
-                        exit={{ opacity: 0, y: -5 }}
-                        className="bg-rose-50 border border-rose-200 rounded-2xl p-4 text-rose-700 flex gap-3 text-sm font-medium shadow-sm"
-                      >
-                        <AlertTriangle className="w-5 h-5 text-rose-500 shrink-0" />
-                        <div>
-                          <span className="font-bold">Regex Parse Error:</span>
-                          <span className="font-mono text-xs block mt-1 leading-relaxed bg-white/50 p-2 rounded-lg border border-rose-100">
-                            {error}
-                          </span>
-                        </div>
-                      </motion.div>
-                    ) : (
-                      <motion.div
-                        initial={{ opacity: 0 }}
-                        animate={{ opacity: 1 }}
-                        className="flex items-center gap-2 text-emerald-600 text-xs font-semibold px-2"
-                      >
-                        <div className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
-                        Valid Expression Standard Compiled
-                      </motion.div>
-                    )}
-                  </AnimatePresence>
-                </div>
-              </div>
+                  {error ? <Alert id="regex-error" tone="danger" title="Regex parse error">{error}</Alert> : <Text variant="small" tone="success">{pattern ? "Expression is valid" : "Enter an expression to begin"}</Text>}
+                </Stack>
+              </Card>
 
+              {(copyError || copied) && <Alert tone={copyError ? "danger" : "success"}>{copyError || "Expression copied to clipboard."}</Alert>}
               {/* Subject Input & Highlights Visualizer Card */}
-              <div className="bg-white rounded-3xl shadow-sm border border-slate-200 p-6 space-y-6">
-                <div className="space-y-2">
-                  <label className="text-sm font-bold text-slate-700 uppercase tracking-wider block">
+              <Card padding="lg">
+                <Field label={<>
                     Test Subject Text
-                  </label>
-                  <textarea
+                  </>} htmlFor="regex-subject">
+
+                  <Textarea
+                    id="regex-subject"
                     value={subjectText}
                     onChange={(e) => updateSubjectText(e.target.value)}
                     placeholder="Enter text to test your regular expression against here..."
-                    className="w-full h-48 p-4 rounded-2xl border border-slate-200 bg-slate-50 text-slate-900 placeholder:text-slate-400 focus:ring-2 focus:ring-sky-500/20 focus:border-sky-500 outline-none resize-y transition-all shadow-sm text-base font-mono"
+                    font="mono" size="lg"
                   />
-                </div>
+                </Field>
 
-                <div className="space-y-3">
-                  <div className="flex items-center justify-between">
-                    <label className="text-sm font-bold text-slate-700 uppercase tracking-wider">
+                <Stack gap="sm">
+                  <Toolbar >
+                    <Label >
                       Highlighted Matches Visualizer
-                    </label>
+                    </Label>
                     {matches.length > 0 && (
-                      <span className="text-xs bg-sky-50 text-sky-600 px-2.5 py-1 rounded-full font-semibold border border-sky-100">
+                      <span className="text-xs bg-lime-50 text-green-600 px-2.5 py-1 rounded-full font-semibold border border-lime-100">
                         {matches.length} Match{matches.length === 1 ? "" : "es"}
                       </span>
                     )}
-                  </div>
+                  </Toolbar>
                   <div className="w-full min-h-[12rem] max-h-[20rem] p-5 rounded-2xl border border-slate-200 bg-slate-50 overflow-y-auto font-mono text-slate-800 break-all whitespace-pre-wrap leading-relaxed shadow-inner">
                     {renderHighlightedMatches()}
                   </div>
-                </div>
-              </div>
+                </Stack>
+              </Card>
 
               {/* Detailed Match Inspector Card */}
-              <div className="bg-white rounded-3xl shadow-sm border border-slate-200 p-6">
-                <h2 className="text-sm font-bold text-slate-700 uppercase tracking-wider mb-6">
+              <Panel padding="lg" title={<>
                   Detailed Matches Breakdown
-                </h2>
+                </>}>
+
 
                 {matches.length > 0 ? (
-                  <div className="space-y-4">
+                  <Stack gap="md">
                     <div className="flex justify-between items-center text-xs font-semibold text-slate-400 uppercase tracking-wider">
                       <span>Detailed Breakdown</span>
                       <span className="flex items-center gap-1.5">
@@ -437,7 +383,7 @@ export default function RegExTester() {
                           key={idx}
                           className="bg-slate-50 rounded-2xl border border-slate-200 p-4 hover:border-slate-300 transition-colors relative overflow-hidden"
                         >
-                          <div className="absolute top-0 left-0 w-1 h-full bg-sky-500" />
+                          <div className="absolute top-0 left-0 w-1 h-full bg-lime-500" />
                           <div className="flex items-center justify-between mb-2">
                             <span className="text-xs font-bold uppercase tracking-wider text-slate-400">
                               Match #{idx + 1}
@@ -460,9 +406,9 @@ export default function RegExTester() {
                                 {match.slice(1).map((groupValue, groupIndex) => (
                                   <div
                                     key={groupIndex}
-                                    className="bg-white border border-slate-200 rounded-xl p-2.5 flex flex-col gap-0.5 text-xs shadow-sm hover:border-sky-100 hover:bg-sky-50/20 transition-all"
+                                    className="bg-white border border-slate-200 rounded-xl p-2.5 flex flex-col gap-0.5 text-xs shadow-sm hover:border-lime-100 hover:bg-lime-50/20 transition-all"
                                   >
-                                    <span className="text-sky-600 font-bold">Group #{groupIndex + 1}</span>
+                                    <span className="text-green-600 font-bold">Group #{groupIndex + 1}</span>
                                     <span className="font-mono text-slate-800 break-all truncate">
                                       {groupValue !== undefined ? (
                                         groupValue === "" ? (
@@ -482,7 +428,7 @@ export default function RegExTester() {
                         </div>
                       ))}
                     </div>
-                  </div>
+                  </Stack>
                 ) : (
                   <div className="text-center py-12 text-slate-400 flex flex-col items-center justify-center gap-3">
                     <div className="w-12 h-12 rounded-full bg-slate-100 flex items-center justify-center text-slate-400 mb-2">
@@ -494,21 +440,20 @@ export default function RegExTester() {
                     </p>
                   </div>
                 )}
-              </div>
+              </Panel>
             </div>
 
             {/* Sidebar Cheatsheet & Guide */}
-            <div className="space-y-6">
+            <Stack gap="lg">
               {/* Interactive Cheatsheet */}
-              <div className="bg-white rounded-3xl shadow-sm border border-slate-200 p-6 relative overflow-hidden">
-                <div className="absolute top-0 left-0 w-full h-1.5 bg-gradient-to-r from-indigo-500 to-purple-500" />
+              <Card padding="lg">
 
-                <h3 className="text-sm font-bold text-slate-700 uppercase tracking-wider mb-4 flex items-center gap-2">
-                  <BookOpen className="w-4 h-4 text-indigo-500" />
+                <Text as="h3" variant="heading">
+                  <BookOpen className="w-4 h-4 text-lime-500" />
                   Interactive Cheatsheet
-                </h3>
+                </Text>
 
-                <div className="space-y-3">
+                <Stack gap="sm">
                   {CHEATSHEET.map((section) => {
                     const isOpen = cheatsheetOpen[section.title] ?? false;
                     return (
@@ -516,13 +461,12 @@ export default function RegExTester() {
                         key={section.title}
                         className="border border-slate-150 rounded-2xl overflow-hidden transition-all bg-slate-50/50"
                       >
-                        <button
+                        <Button variant="subtle" fullWidth align="between"
                           onClick={() => toggleCheatsheetSection(section.title)}
-                          className="w-full flex items-center justify-between p-3.5 font-semibold text-sm text-slate-700 hover:bg-slate-100 hover:text-slate-900 transition-colors text-left"
                         >
                           <span>{section.title}</span>
                           {isOpen ? <ChevronUp className="w-4 h-4 text-slate-400" /> : <ChevronDown className="w-4 h-4 text-slate-400" />}
-                        </button>
+                        </Button>
 
                         <AnimatePresence initial={false}>
                           {isOpen && (
@@ -539,7 +483,7 @@ export default function RegExTester() {
                                     className="flex items-start justify-between gap-3 text-xs"
                                   >
                                     <code
-                                      className="bg-indigo-50 text-indigo-700 font-mono font-bold px-1.5 py-0.5 rounded border border-indigo-100 shrink-0 cursor-pointer hover:bg-indigo-100"
+                                      className="bg-lime-50 text-green-700 font-mono font-bold px-1.5 py-0.5 rounded border border-lime-100 shrink-0 cursor-pointer hover:bg-lime-100"
                                       onClick={() => updatePattern(pattern + item.code)}
                                       title="Click to insert at the end of pattern"
                                     >
@@ -557,38 +501,38 @@ export default function RegExTester() {
                       </div>
                     );
                   })}
-                </div>
-              </div>
+                </Stack>
+              </Card>
 
               {/* Best Practices Guide Card */}
-              <div className="bg-gradient-to-br from-slate-900 to-slate-800 rounded-3xl shadow-lg p-6 text-white relative overflow-hidden group">
+              <Card padding="lg" tone="dark">
                 <div className="absolute top-0 right-0 p-4 opacity-10 group-hover:opacity-20 transition-opacity">
                   <Code className="w-24 h-24 rotate-12" />
                 </div>
-                <h4 className="text-lg font-bold mb-3 relative z-10 flex items-center gap-2">
-                  <Sparkles className="w-4 h-4 text-sky-400" />
+                <Text as="h4" variant="heading">
+                  <Sparkles className="w-4 h-4 text-green-400" />
                   Regex Flags Tip
-                </h4>
+                </Text>
                 <ul className="space-y-3.5 text-sm text-slate-300 relative z-10 leading-relaxed">
                   <li className="flex gap-2">
-                    <div className="w-1.5 h-1.5 rounded-full bg-sky-400 shrink-0 mt-2" />
+                    <div className="w-1.5 h-1.5 rounded-full bg-green-400 shrink-0 mt-2" />
                     <strong>g (Global)</strong>: Find all matches rather than stopping at the first match.
                   </li>
                   <li className="flex gap-2">
-                    <div className="w-1.5 h-1.5 rounded-full bg-sky-400 shrink-0 mt-2" />
+                    <div className="w-1.5 h-1.5 rounded-full bg-green-400 shrink-0 mt-2" />
                     <strong>i (Case Insensitive)</strong>: Ignore capitalization when checking patterns.
                   </li>
                   <li className="flex gap-2">
-                    <div className="w-1.5 h-1.5 rounded-full bg-sky-400 shrink-0 mt-2" />
+                    <div className="w-1.5 h-1.5 rounded-full bg-green-400 shrink-0 mt-2" />
                     <strong>m (Multiline)</strong>: Make ^ and $ match start/end of every line.
                   </li>
                   <li className="flex gap-2">
-                    <div className="w-1.5 h-1.5 rounded-full bg-sky-400 shrink-0 mt-2" />
+                    <div className="w-1.5 h-1.5 rounded-full bg-green-400 shrink-0 mt-2" />
                     <strong>s (dotAll)</strong>: Allows the dot (.) wildcard to match newline characters as well.
                   </li>
                 </ul>
-              </div>
-            </div>
+              </Card>
+            </Stack>
           </div>
         </motion.div>
       </Layout>

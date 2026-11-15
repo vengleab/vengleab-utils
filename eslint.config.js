@@ -31,5 +31,14 @@ export default [
     },
     settings: { 'import-x/resolver': { node: { extensions: ['.js', '.jsx', '.ts', '.tsx'] } } },
   },
+  {
+    files: ['pages/**/*.{ts,tsx}'],
+    rules: {
+      'no-restricted-syntax': ['error', {
+        selector: 'JSXOpeningElement[name.name=/^(button|input|select|textarea)$/]',
+        message: 'Use a shared control from components/ui so tool controls use the design system.',
+      }],
+    },
+  },
   { files: ['**/*.{js,cjs}'], languageOptions: { globals: { ...globals.node } } },
 ];

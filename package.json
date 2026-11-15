@@ -5,9 +5,10 @@
   "main": "index.js",
   "scripts": {
     "dev": "vite dev --port 3001",
-    "build": "vite build",
+    "build": "npm run check:ui && vite build",
     "start": "PORT=3001 node .output/server/index.mjs",
     "typecheck": "tsc --noEmit",
+    "check:ui": "node scripts/check-ui.mjs",
     "lint": "eslint .",
     "lint:fix": "eslint . --fix"
   },

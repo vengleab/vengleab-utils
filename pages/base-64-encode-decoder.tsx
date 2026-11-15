@@ -1,93 +1,80 @@
 import React, { useState, useEffect } from "react";
 import { motion } from "framer-motion";
-import { ArrowLeftRight } from "lucide-react";
 import Layout from "../components/Layout";
+import { PageHeader, Card, Textarea, Button, Label, Text, Stack, Grid, Toolbar, Alert } from '../components/ui';
 import PageContext from "../contexts/page";
 import { PAGE } from "../constants/PageURL";
-import { encodeToBase64, decodeToBase64 } from "../utils/base64";
 import Base64Storage from "../utils/storage/Base64";
+
+function encodeText(value: string) {
+  return btoa(Array.from(new TextEncoder().encode(value), byte => String.fromCharCode(byte)).join(""));
+}
+function decodeText(value: string) {
+  const bytes = Uint8Array.from(atob(value), char => char.charCodeAt(0));
+  return new TextDecoder("utf-8", { fatal: true }).decode(bytes);
+}
 
 export default function Base64Decoder() {
   const [text, setText] = useState("");
-  const [encode, setEncode] = useState("");
+  const [encoded, setEncoded] = useState("");
+  const [error, setError] = useState("");
+  const [notice, setNotice] = useState("");
 
-  function textUpdate(value: string) {
-    const val = value || "";
-    setText(val);
-    Base64Storage.set("text", val);
-    setEncode(encodeToBase64(val));
+  function updateText(value: string) {
+    setText(value);
+    Base64Storage.set("text", value);
+    setEncoded(encodeText(value));
+    setError("");
+  }
+  useEffect(() => { updateText(Base64Storage.get("text") || ""); }, []);
+  function updateEncoded(value: string) {
+    setEncoded(value);
+    try {
+      const decoded = decodeText(value);
+      setText(decoded);
+      Base64Storage.set("text", decoded);
+      setError("");
+    } catch {
+      setText("");
+      Base64Storage.set("text", "");
+      setError("Enter valid Base64 containing UTF-8 text to decode it.");
+    }
+  }
+  async function copy(value: string, label: string) {
+    try {
+      await navigator.clipboard.writeText(value);
+      setNotice(`${label} copied`);
+    } catch { setNotice("Could not copy. Select the text and copy it manually."); }
   }
 
-  useEffect(() => {
-    textUpdate(Base64Storage.get("text"));
-  }, []);
-
-  function handleTextChange(e: React.ChangeEvent<HTMLTextAreaElement>) {
-    const { value } = e.target;
-    textUpdate(value);
-  }
-
-  function handleDecodeBase64(e: React.ChangeEvent<HTMLTextAreaElement>) {
-    const { value } = e.target;
-    const txt = decodeToBase64(value);
-    textUpdate(txt);
-    setEncode(value); // Keep the base64 text as entered while updating the literal text
-  }
-
-  return (
-    <PageContext.Provider value={{ activeItem: PAGE.BASE_64_ENCODE_DECODER }}>
-      <Layout title="Base64 Encode / Decode">
-        <motion.div
-          initial={{ opacity: 0, y: -10 }}
-          animate={{ opacity: 1, y: 0 }}
-        >
-          <div className="mb-6 lg:mb-8">
-            <h1 className="text-2xl sm:text-3xl font-bold text-slate-900 tracking-tight">
-              Base64 Encode / Decode
-            </h1>
-            <p className="mt-2 text-sm sm:text-base text-slate-500">
-              Encode standard text to Base64 or decode Base64 back to text
-              instantly.
-            </p>
-          </div>
-
-          <div className="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 sm:p-6 lg:p-7 relative overflow-hidden">
-            <div className="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-indigo-500 to-purple-500" />
-
-            <div className="flex flex-col lg:flex-row items-stretch gap-6">
-              <div className="flex-1 flex flex-col min-h-[300px]">
-                <label className="text-sm font-semibold text-slate-800 mb-3 block">
-                  Literal text
-                </label>
-                <textarea
-                  value={text}
-                  onChange={handleTextChange}
-                  className="flex-1 w-full p-4 rounded-xl border border-slate-200 bg-slate-50 shadow-sm outline-none resize-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 transition-all font-mono text-sm placeholder:text-slate-400 text-slate-900"
-                  placeholder="Please enter text you want to convert to base64"
-                />
-              </div>
-
-              <div className="flex justify-center items-center py-4 lg:py-0">
-                <div className="bg-white p-3 rounded-full shadow-sm border border-slate-200 text-slate-400">
-                  <ArrowLeftRight className="w-5 h-5 lg:rotate-0 rotate-90" />
-                </div>
-              </div>
-
-              <div className="flex-1 flex flex-col min-h-[300px]">
-                <label className="text-sm font-semibold text-slate-800 mb-3 block">
-                  base64 text
-                </label>
-                <textarea
-                  value={encode}
-                  onChange={handleDecodeBase64}
-                  className="flex-1 w-full p-4 rounded-xl border border-slate-200 bg-slate-50 shadow-sm outline-none resize-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 transition-all font-mono text-sm placeholder:text-slate-400 text-slate-900"
-                  placeholder="Please enter text you want to convert to base64"
-                />
-              </div>
-            </div>
-          </div>
-        </motion.div>
-      </Layout>
-    </PageContext.Provider>
-  );
+  return <PageContext.Provider value={{ activeItem: PAGE.BASE_64_ENCODE_DECODER }}>
+    <Layout title="Base64 Encode / Decode"><motion.div initial={{ opacity: 0, y: -10 }} animate={{ opacity: 1, y: 0 }}>
+      <PageHeader title="Base64 Encode / Decode" description="Type in either field to convert text and Base64 instantly." />
+      <Card>
+        <Stack gap="lg">
+          <Grid columns={2}>
+            <Stack>
+              <Toolbar align="between">
+                <Label htmlFor="base64-text">Text</Label>
+                <Button variant="ghost" onClick={() => copy(text, "Text")} disabled={!text}>Copy</Button>
+              </Toolbar>
+              <Textarea id="base64-text" value={text} onChange={e => updateText(e.target.value)} font="mono" size="lg" placeholder="Type or paste text to encode" spellCheck={false} />
+            </Stack>
+            <Stack>
+              <Toolbar align="between">
+                <Label htmlFor="base64-encoded">Base64</Label>
+                <Button variant="ghost" onClick={() => copy(encoded, "Base64")} disabled={!encoded}>Copy</Button>
+              </Toolbar>
+              <Textarea id="base64-encoded" value={encoded} onChange={e => updateEncoded(e.target.value)} font="mono" size="lg" placeholder="Paste Base64 to decode" spellCheck={false} aria-invalid={!!error} aria-describedby={error ? "base64-error" : undefined} />
+              {error && <Alert id="base64-error" tone="danger">{error}</Alert>}
+            </Stack>
+          </Grid>
+          <Toolbar align="between">
+            <Text role="status" variant="small" tone="muted">{notice || "Text is converted instantly as you type."}</Text>
+            <Button variant="secondary" disabled={!text && !encoded} onClick={() => { updateText(""); setNotice(""); }}>Clear</Button>
+          </Toolbar>
+        </Stack>
+      </Card>
+    </motion.div></Layout>
+  </PageContext.Provider>;
 }
