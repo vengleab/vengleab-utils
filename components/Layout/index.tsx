@@ -37,7 +37,7 @@ export default function Layout({
   const displayTitle = title ? `${title} | devtools` : "devtools — useful tools for everyday work";
 
   return (
-    <div className="min-h-screen bg-[#d1d1d1] p-0 text-[#172019] sm:p-4 lg:p-7">
+    <div className="min-h-screen text-[#172019]">
       <title>{displayTitle}</title>
       <meta name="description" content={description} />
       <meta name="keywords" content={keywords} />
@@ -50,7 +50,7 @@ export default function Layout({
       <meta name="twitter:title" content={displayTitle} />
       <meta name="twitter:description" content={description} />
       <meta name="theme-color" content="#b2ed75" />
-      <div className="mx-auto flex min-h-screen max-w-[1600px] overflow-hidden bg-[#f2f3f1] sm:min-h-[calc(100vh-2rem)] sm:rounded-[28px] lg:min-h-[calc(100vh-3.5rem)]">
+      <div className="flex min-h-screen overflow-hidden bg-[#f2f3f1]">
         {!isLandingPage && sidebarOpen && <button aria-label="Close menu" className="fixed inset-0 z-40 bg-black/30 lg:hidden" onClick={() => { setSidebarOpen(false); document.getElementById("open-tool-menu")?.focus(); }} />}
         {!isLandingPage && <MySideBar sidebarOpen={sidebarOpen} setSidebarOpen={setSidebarOpen} isCollapsed={isCollapsed} setIsCollapsed={setIsCollapsed} />}
         <main className="flex min-w-0 flex-1 flex-col">
