@@ -84,9 +84,8 @@ function generateSavingsSchedule({
     let currentBalance = initDep;
     for (let month = 1; month <= months; month++) {
       const startBalance = currentBalance;
-      const balanceBeforeInterest = startBalance + mDep;
-      const interestEarned = balanceBeforeInterest * mRate;
-      currentBalance = balanceBeforeInterest + interestEarned;
+      const interestEarned = startBalance * mRate;
+      currentBalance = startBalance + mDep + interestEarned;
       accumulatedInterest += interestEarned;
 
       schedule.push({
@@ -102,9 +101,9 @@ function generateSavingsSchedule({
     // Interest paid at end of maturity (simple interest on deposited principal)
     let currentPrincipal = initDep;
     for (let month = 1; month <= months; month++) {
-      const startBalance = currentPrincipal;
-      currentPrincipal += mDep;
+      const startBalance = currentPrincipal + accumulatedInterest;
       const interestEarned = currentPrincipal * mRate;
+      currentPrincipal += mDep;
       accumulatedInterest += interestEarned;
       const endBalance = currentPrincipal + accumulatedInterest;
 
@@ -168,7 +167,7 @@ export default function SavingsPlanCalculator() {
                   <Field label="Initial Deposit / Starting Balance" htmlFor="initial-deposit">
                     <InputMask id="initial-deposit" mask={{ prefix: "$ ", allowDecimal: true }} value={initialDeposit} onChange={setInitialDeposit} placeholder="Optional lump sum starting amount" />
                   </Field>
-                  <Field label="Monthly Deposit Amount" htmlFor="monthly-deposit">
+                  <Field label="Monthly Deposit Amount" htmlFor="monthly-deposit" help="Deposits are made at the end of each month, after interest is calculated.">
                     <InputMask id="monthly-deposit" mask={{ prefix: "$ ", allowDecimal: true }} value={monthlyDeposit} onChange={setMonthlyDeposit} placeholder="Regular amount saved every month" />
                   </Field>
                   <Field label="Interest Rate (%)" htmlFor="interest-rate">
@@ -215,10 +214,19 @@ export default function SavingsPlanCalculator() {
                       <TableRow>{["# Month", "Date", "Start Balance", "Monthly Deposit", "Interest Earned", "Total Interest", "Ending Balance"].map(label => <TableHeader key={label}>{label}</TableHeader>)}</TableRow>
                     </TableHead>
                     <TableBody>
+                      <TableRow>
+                        <TableCell>Starting balance</TableCell>
+                        <TableCell>{moment(startDate).format("DD MMM YYYY")}</TableCell>
+                        <TableCell>{DollarFormatter(Number(initialDeposit) || 0)}</TableCell>
+                        <TableCell>{DollarFormatter(0)}</TableCell>
+                        <TableCell>{DollarFormatter(0)}</TableCell>
+                        <TableCell>{DollarFormatter(0)}</TableCell>
+                        <TableCell>{DollarFormatter(Number(initialDeposit) || 0)}</TableCell>
+                      </TableRow>
                       {schedule.map((row, idx) => (
                         <TableRow key={idx}>
                           <TableCell>{toOrdinalNumber(row.month)} ({toOrdinalNumber(Math.ceil(row.month / 12))} year)</TableCell>
-                          <TableCell>{moment(startDate).add(idx, "months").format("DD MMM YYYY")}</TableCell>
+                          <TableCell>{moment(startDate).add(idx + 1, "months").format("DD MMM YYYY")}</TableCell>
                           <TableCell>{DollarFormatter(row.startBalance)}</TableCell>
                           <TableCell>{DollarFormatter(row.deposit)}</TableCell>
                           <TableCell>{DollarFormatter(row.interestEarned)}</TableCell>
